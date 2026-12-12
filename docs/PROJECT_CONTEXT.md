@@ -1,0 +1,51 @@
+# REBOUND — Project Context, Requirements, and Restrictions
+
+## 1. Project Overview
+
+**Project Name:** REBOUND: Formula 1 Post-Pit-Stop Pace Prediction  
+**Objective:** Predict the change in a driver's average race pace following a tyre replacement using historical lap performance, tyre information, and environmental conditions.
+
+## 2. Prediction Definition & Temporal Boundary
+
+- **Target Variable:** Change in average pace comparing:
+  - **Post-pit window:** First **2 complete racing laps** immediately *after* the out-lap.
+  - **Pre-pit baseline:** Last **3 complete racing laps** immediately *before* the pit-in lap.
+- **Prediction Timestamp:** End of the **out-lap**.
+- **Anti-Leakage Rule:** Every feature computed for a pit-stop sample must depend only on information observable at or before the end of that pit stop's out-lap. Pit-in lap, pit-stop duration, out-lap telemetry/times, pre-pit racing laps, tyre compound choices, and pre/at-out-lap weather are valid; laps occurring after the out-lap must only be used to compute the ground-truth target (and never as inputs).
+
+## 3. Dataset Split & Evaluation Strategy
+
+| Partition | Season(s) | Purpose |
+| :--- | :--- | :--- |
+| Initial Training | `2023` | Exploratory data analysis, pipeline design, initial training datasets |
+| Validation | `2024` | Feature validation and hyperparameter/architecture selection (by student) |
+| Historical Backtesting | `2025` | Out-of-time historical backtesting prior to final fit |
+| Final Training | `2023–2025` | Combined training set after model selection is frozen |
+| Final Evaluation (Holdout) | `2026` | Completely unseen final evaluation |
+
+- **2026 Holdout Isolation:** The `2026` season data stored under `data/holdout/2026/` must **never** be used during development, exploratory analysis, schema tuning, or feature selection.
+
+## 4. Division of Responsibilities
+
+- **Assistant / Data Engineering Scope:** Environment setup, data ingestion, integrity validation, cleaning, pit-stop window extraction, feature/target dataset engineering, manifest generation, and automated tests.
+- **Student / Modeling Scope:** The student will independently implement **all mathematical models using NumPy**. No model definitions, training loops, or ML framework wrappers may be added by the data engineering pipeline.
+
+## 5. Global Restrictions (Apply to All Phases)
+
+1. **CPU-based development only.**
+2. **No TensorFlow or PyTorch** (or deep learning frameworks).
+3. **No predictive models or model training** in the engineering codebase.
+4. **No frontend, REST API, or microservices.**
+5. **No fabricated datasets or results** — all outputs must derive from genuine race data and verified runs.
+6. **Never modify original raw data** — `data/raw/` and `data/holdout/` are strictly read-only inputs.
+7. **Never use 2026 for development or feature selection.**
+8. **Keep implementation beginner-friendly** — clear structure, readable Python, minimal magic.
+9. **Document all assumptions and decisions** — keep `docs/` updated whenever a design choice is made.
+10. **Use meaningful function names and concise explanations** — write self-explanatory code with focused docstrings and comments explaining *why*.
+
+## 6. Environment & Tooling Baseline
+
+- **OS / IDE:** Windows + VS Code
+- **Python Environment:** Local `.venv` virtual environment
+- **Core Libraries:** `numpy`, `pandas`, `matplotlib`, `requests`, `jupyter`, `ipykernel`, `pytest`
+- **Version Control:** Git repository excluding `.venv/`, caches, raw/holdout/generated data, and credentials.

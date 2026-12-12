@@ -1,0 +1,29 @@
+{
+  "inventory_csv": "data/manifests/repository_inventory.csv",
+  "manifest_csv": "data/manifests/download_manifest.csv",
+  "failed_log": "data/manifests/failed_downloads.log",
+  "raw_dir": "data/raw",
+  "holdout_dir": "data/holdout",
+  "development_seasons": ["2023", "2024", "2025"],
+  "holdout_seasons": ["2026"],
+  "lap_strategy": "prefer_session_else_driver",
+  "session_file_types": ["weather", "drivers", "rcm", "session_info"],
+  "excluded_file_types": ["corners", "cor", "overtakes"],
+  "request": {
+    "timeout_seconds": 30,
+    "max_retries": 4,
+    "backoff_base_seconds": 1.5,
+    "max_backoff_seconds": 30.0,
+    "max_workers": 6
+  },
+  "validation": {
+    "min_file_size_bytes": {
+      "session_laptimes": 1000,
+      "driver_laptimes": 200,
+      "weather": 100,
+      "drivers": 100,
+      "rcm": 50,
+      "session_info": 200
+    }
+  }
+}
