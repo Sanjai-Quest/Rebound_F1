@@ -24,6 +24,7 @@
 | **Phase 07** | Event features, clean-lap sequence windows, and leakage-safe rebound rollout inputs | Complete | 2023/2024 full feature outputs; 2025 structural outputs only; 2026 untouched; full suite 41/41 |
 | **Phase 07.1** | Allow verified pit jumps at the history-target boundary | Complete | D-003 separates history cutoff from context cutoff; first clean post-stop lap represented; full suite 42/42 |
 | **Phase 08** | Split manifests, loaders, leakage audit, and reproducible pipeline | Complete | Common evaluation sets, schema-driven loaders, 10/10 audit checks, and end-to-end rebuild verified |
+| **Phase 09** | D-004, NumPy/Pandas metrics, baselines and gate outputs | Complete | NumPy/Pandas metrics and baselines; 2023/2024 development results; full suite 60/60 |
 
 ---
 
@@ -56,6 +57,16 @@
 - [audit.py](../src/validation/audit.py) reports 10/10 checks passing, including split disjointness, feature order, sequence and rollout timing, prior-context boundaries, holdout guards, and SHA-256 integrity for downloaded 2023â€“2025 raw files. Explicitly unavailable raw-manifest entries were skipped; no raw files were written.
 - [run_pipeline.py](../run_pipeline.py) rebuilds the development seasons in ordered stages. The download stage verifies existing checksums only; it performs no network downloads. The complete run took 1.066 s for checksum verification, 26.144 s for normalization, 334.677 s for cleaning, 19.763 s for extraction, 66.098 s for features/manifests, and 15.575 s for audit.
 - [final_data_report.md](../reports/final_data_report.md) records final structural counts, decisions, limitations, rebuild hashes, and the student handover. The full pytest suite passes: `52 passed`.
+
+---
+
+## Phase 09 Summary
+
+- [metrics.py](../src/models/metrics.py) implements MAE, RMSE, median AE, within-tolerance shares and a race-level bootstrap 95% CI with fixed seeds.
+- [baselines.py](../src/models/baselines.py) implements B0 zero, B1 median, B2 transition with the 10-event fallback rule, B3 circuit prior and B4 race context.
+- [run_baselines.py](../experiments/run_baselines.py) runs Setup A on 2023 leave-one-race-out folds and Setup B on the 2023-to-2024 development split, both with and without mandated stint-limit races.
+- [phase09_setupA.csv](../results/phase09_setupA.csv), [phase09_setupB.csv](../results/phase09_setupB.csv) and [phase09_predictions_setupB.csv](../results/phase09_predictions_setupB.csv) contain the Phase 09 results. [phase09_baselines.md](../reports/phase09_baselines.md) records both tables and the Phase 10 baseline bar.
+- The full pytest suite passes: `60 passed`.
 
 ---
 
