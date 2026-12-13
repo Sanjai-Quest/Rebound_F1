@@ -1,7 +1,7 @@
-# REBOUND Agent Instructions
+﻿# REBOUND Agent Instructions
 
 - Project: Formula 1 machine-learning data engineering for post-pit-stop pace prediction.
-- Scope: build verified, leak-free datasets; the student writes every model in NumPy.
+- Scope: verified, leak-free datasets and models. D-004: from Phase 09 the agent implements and trains all models; the student reviews and approves at each gate.
 - Season roles: 2023 is initial training, 2024 is validation, 2025 is historical backtesting, and 2026 is untouched final holdout.
 
 ## Rules that never change
@@ -21,7 +21,6 @@
 ## Responsibility boundary
 
 - Assistant scope is ingestion, normalization, cleaning, event extraction, feature/target engineering, and tests.
-- Student scope is every baseline and model implementation, training, and tuning.
 - Do not implement, train, or tune models, and do not compute baseline scores.
 
 Before any work, read `docs/PROGRESS.md` and the current phase prompt in `docs/prompts/`.
