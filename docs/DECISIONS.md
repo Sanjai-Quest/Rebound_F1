@@ -288,6 +288,76 @@ D-003 added 367 windows in 2023 and 456 in 2024. That's roughly one per clean pi
 
 ---
 
+## Getting D-004 past the agent
+
+- **What happened:** The Copilot agent refused Phase 09 four times, even after you authorised it in chat.
+  - Instruction files outrank chat messages for this agent.
+  - Old "the student writes every model" lines were still in `AGENTS.md`, `.github/copilot-instructions.md`, `docs/PROJECT_CONTEXT.md`, `docs/PROGRESS.md` and `README.md`. The first edit only added the new rule next to them, so the agent kept obeying the stricter one.
+  - Even after the files were fixed, the open chat kept quoting the old text from its own memory of the session.
+- **Chose:** Find every leftover line with a search, rewrite or delete each one, commit, then run *Developer: Reload Window* and open a new chat. Finally, ask the agent to quote two specific lines from disk before starting, to prove it's reading the current files.
+- **Lesson for later phases:** When you change a rule, remove the old wording everywhere instead of adding a new line beside it. And reload the window after editing instruction files.
+
+---
+
+## Phase 09: Metrics and baselines
+
+### Race-level bootstrap for error bars
+- **Chose:** Resample whole races, not individual events, when computing the 95% CI for MAE.
+- **Why:** Events within one race share weather, track and fuel effects, so they aren't independent. Resampling events would pretend we have far more independent evidence than we do, and the intervals would look too narrow.
+- **Rejected:** An event-level bootstrap (too optimistic). A normal-approximation formula (assumes errors are bell-shaped, and these have heavy tails).
+
+### Baseline set
+- **Chose:** Five baselines:
+  - B0 zero (no change)
+  - B1 training median
+  - B2 median per compound change
+  - B3 last season's circuit median
+  - B4 median of earlier stops in the same race
+- **Why:** Each one tests a simple idea a model must beat: does the stop matter, the typical gain, the tyre choice, the track, today's conditions. If a neural network can't beat these, it hasn't learned anything useful.
+
+### Results
+| Setup | n | B1 median | Best baseline | Spread of B1–B4 |
+|---|---:|---:|---|---|
+| A: leave one race out, 2023 | 349 | 0.541 s [0.457, 0.638] | B1 | 0.541–0.565 s |
+| B: train 2023 → test 2024 | 441 | 0.639 s [0.547, 0.726] | B3, 0.634 s | 0.634–0.639 s |
+
+- B1 inside 2023 (0.541 s) came in lower than my probe's 0.585 s. The common evaluation set keeps only events with 5 clean laps before the stop, which are cleaner stops.
+- In Setup B, all four non-zero baselines are within 0.005 s of each other. That's noise, not a ranking.
+- 2024 is harder than 2023 (0.639 vs 0.541 for the same baseline). Phase 10 checks whether that's a level shift or more spread.
+
+### Bar for Phase 10
+- **Chose:** Every model is compared against B1 (the reference) and against the best baseline, using a **paired** race-level bootstrap of the MAE difference.
+- **Why:** The individual intervals overlap for almost every pair because some races are hard for every model. A paired test removes that shared difficulty and asks the real question: on the same events, is model A better than model B?
+- **Rejected:** Declaring B3 the bar on its own. Its 0.005 s lead over B1 is well inside the noise. Simply checking whether two intervals overlap is too blunt to separate close models.
+
+### Committing result CSVs
+- **Chose:** Force-add the small result CSVs to git, even though `results/` is gitignored.
+- **Why:** They're kilobytes. Anyone viewing the repo can see the numbers without rerunning anything, and the history shows how results changed phase by phase.
+
+---
+
+## Phase 10 (planned): Ridge, paired test, circuit-prior fix
+
+### D-005: no circuit prior across forced-stint races
+- **Chose:** `circuit_prior_*` becomes NaN when either the current race or last season's race at that circuit had a mandated stint limit.
+- **Why:** 2024 Qatar was taking its prior from 2023 Qatar, where an 18-lap limit forced every stop and the median gain was 0.79 s against 1.33 s elsewhere. 2025 Qatar (25-lap limit) would take its prior from an unlimited 2024 race. Neither comparison is fair. The stint limits are announced before the race, so the rule leaks nothing.
+- **Note:** This change was made after seeing 2024 results. That's allowed for the validation season, and it's logged here. It's based on a known regulation, not on tuning toward a better score.
+- **Rejected:** Dropping Qatar from the data (it's real racing), or leaving the contaminated prior in.
+
+### Ridge regression details
+- **Chose:** Closed-form ridge solved with `np.linalg.solve`, plus a Huber version fitted by reweighted least squares. Median imputation plus missing-indicator columns, standardisation, all fitted per training fold. λ chosen by nested leave-one-race-out.
+- **Why:**
+  - Closed form is exact and instant at this size.
+  - `solve` is numerically safer than inverting the matrix.
+  - Huber stops a handful of extreme stops from dragging the fit.
+  - Nested selection means λ is never picked using the race being scored.
+- **Rejected:**
+  - Gradient descent for ridge: slower, same answer.
+  - Lasso: no closed form, and with about 40 features there isn't much to select away.
+  - Choosing λ on 2024 directly: allowed, but it would make the 2024 score optimistic. Inner CV on 2023 keeps 2024 honest.
+
+---
+
 ## Decided for Phases 09–18 (to be confirmed at each gate)
 
 | Decision | Chose | Rejected, and why |
