@@ -57,3 +57,5 @@
 > D-002 (2026-12-13): Yellow flags on the pit-in or out-lap do not reject an event, because those laps are not part of the target calculation. Pre-pit and target-window laps must be fully green.
 
 > D-003 (2026-12-13): Sequence windows may jump one verified pit stop in any position; history features are as-of the end of the last history lap, target context as-of the start of the target lap.
+
+D-004 (2026-12-13): From Phase 09 the agent implements and trains models under the same data rules. The student reviews and approves at each gate. This replaces the earlier "student writes all models" restriction.

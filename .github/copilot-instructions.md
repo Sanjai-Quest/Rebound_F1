@@ -18,6 +18,10 @@
 - Never claim a command worked without real output.
 - Do not weaken tests to make them pass.
 
+
+## Model work (D-004)
+From Phase 09 the agent implements and trains all models: baselines, ridge regression, MLP, RNN, LSTM, rollout evaluation, and the replay app. The student reviews and approves at every gate. Models use NumPy and pandas only, CPU only, with fixed seeds. All data-integrity rules below still apply in full.
+
 ## Responsibility boundary
 
 - Assistant scope is ingestion, normalization, cleaning, event extraction, feature/target engineering, and tests.
