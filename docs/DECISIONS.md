@@ -336,7 +336,7 @@ D-003 added 367 windows in 2023 and 456 in 2024. That's roughly one per clean pi
 
 ---
 
-## Phase 10 (planned): Ridge, paired test, circuit-prior fix
+## Phase 10: Ridge, paired test, circuit-prior fix
 
 ### D-005: no circuit prior across forced-stint races
 - **Chose:** `circuit_prior_*` becomes NaN when either the current race or last season's race at that circuit had a mandated stint limit.
@@ -355,6 +355,73 @@ D-003 added 367 windows in 2023 and 456 in 2024. That's roughly one per clean pi
   - Gradient descent for ridge: slower, same answer.
   - Lasso: no closed form, and with about 40 features there isn't much to select away.
   - Choosing λ on 2024 directly: allowed, but it would make the 2024 score optimistic. Inner CV on 2023 keeps 2024 honest.
+
+### D-005 result
+- Changed only the circuit-prior fields of 4 events in 2024 (Qatar) and 21 in 2025 (Qatar). Every other output matched to 1e-9.
+- The rebuilt sequence arrays differed by less than 1.5e-14, which is floating-point rounding, not a data change.
+- B3 moved from 0.6336 to 0.6359 s. That's expected, since the contaminated prior had been helping slightly by luck.
+
+### Results: ridge is the first model to beat the median
+Paired difference is model MAE minus B1 MAE. Negative means the model is better.
+
+| Setup | B1 | Plain ridge | Huber ridge | Paired, ridge vs B1 |
+|---|---:|---:|---:|---|
+| B: 2023 → 2024 | 0.639 | 0.522 | **0.518** | −0.117 [−0.166, −0.071] |
+| B, no mandated races | 0.628 | **0.508** | 0.509 | −0.120 [−0.171, −0.076] |
+| A: inside 2023 | 0.541 | **0.475** | 0.486 | −0.066 [−0.139, −0.004] |
+| A, no Qatar | 0.517 | **0.475** | 0.478 | −0.042 [−0.100, +0.006] |
+
+- **On 2024, ridge beats the median clearly.** About 0.12 s better, with the whole paired interval below zero, with and without Qatar.
+- **Inside 2023 the win is smaller.** The interval only just clears zero with Qatar and touches zero without it. With 21 training races per fold there's less data to learn from.
+- **Huber and plain ridge are tied.** Robust fitting didn't buy anything measurable.
+- **The four simple baselines are tied with each other** (paired differences all within ±0.005 s on 2024). B2 is measurably *worse* than B1 inside 2023 (+0.025 s, interval above zero): per-compound medians are too noisy with this little data.
+
+### Why 2024 is harder: a level shift
+- 2023 median gain 1.29 s (IQR 0.86). 2024 median gain 1.47 s (IQR 0.97).
+- B1, trained on 2023, misses 2024 by +0.22 s on average: it predicts too small a gain.
+- So stops gained about 0.17 s more in 2024, with more spread.
+- Ridge can follow part of that shift through its features (tyre age, stint loss, out-lap time), which is part of why its advantage is larger on 2024 than inside 2023. That's legitimate: the features describe the stop, they don't know the season.
+- Monaco 2024 is the worst circuit for B1 (2.13 s MAE, only 6 events). After the lap-1 red flag almost nobody pitted, so the few stops there are unusual.
+
+### New bar for every later model
+- **Chose:** A model must beat **Huber ridge** (0.518 s on 2024) in a paired test, not just B1.
+- **Why:** If an MLP or LSTM only beats the median, it hasn't shown that being nonlinear or sequential adds anything. Ridge already captured the easy gains.
+- **Rejected:** Keeping B1 as the only bar. Every trained model would "win" and the comparison would say nothing.
+
+### Process note
+- The agent installed this decision log from the text you pasted in chat, after checking its headings, because the file wasn't in the repo yet.
+- `docs/prompts/phase_10.md` was never saved. It should be added to the repo so every prompt is on record.
+
+---
+
+## Phase 11 (planned): Training utilities, gradient checks, MLP
+
+### First fix the 2024 no-Qatar count
+- 2024's no-Qatar evaluation set went from 441 to 439 events between Phase 08 and Phase 10, without being asked for.
+- The documented rule excludes races with a **mandated stint limit**. 2024 Qatar had none, so nothing in 2024 should be removed.
+- Phase 11 finds the cause, restores the rule if it drifted, and adds a test so it can't drift again.
+
+### MLP design
+- **Chose:**
+  - One hidden layer (16 or 32 units), ReLU, Huber loss, Adam.
+  - Weight decay chosen from three values.
+  - Early stopping on the last 5 races of the training season by date.
+  - The output bias starts at the training median, so training starts from B1.
+  - Predictions are averaged over 5 seeds.
+- **Why:**
+  - With about 350 training events, one small layer is the most capacity the data can support.
+  - Starting from the median means the network only has to learn corrections.
+  - Averaging seeds removes the luck of initialisation.
+  - Validating on the latest races mimics predicting the future.
+- **Rejected:**
+  - Deeper networks: they'd overfit 350 events.
+  - Dropout: weight decay plus early stopping is enough at this size, and it's simpler to check gradients without randomness in the forward pass.
+  - Random validation events: they leak within a race.
+  - Refitting on train + validation after early stopping: the stopping epoch no longer means the same thing with more data.
+
+### Gradient checks before any training result counts
+- **Chose:** Compare every analytic gradient with finite differences (relative error < 1e-6). Also test that the check fails when a gradient line is deliberately broken.
+- **Why:** A wrong gradient still lets training run and the loss go down a bit, so a bug can hide behind a plausible score. The broken-gradient test proves the check can actually catch one.
 
 ---
 
@@ -377,6 +444,7 @@ D-003 added 367 windows in 2023 and 456 in 2024. That's roughly one per clean pi
 
 ## Open questions
 
-- Does the LSTM rollout beat 0.585 s by more than the CI width on 2024?
+- Does the MLP beat Huber ridge on 2024?
+- Does the LSTM rollout beat ridge by more than the CI width on 2024?
 - Does the circuit prior help once 2024 is in the training data (2025 backtest)?
 - How much does the 2026 regulation change (narrower tyres, active aero) move the target itself?
