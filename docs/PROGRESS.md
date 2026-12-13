@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 06 — Exploratory Data Analysis (**Complete**)
-- **Next Phase:** Phase 07 — Feature Engineering (Pre-Cutoff Anti-Leakage Features) (Pending)
+- **Current Phase:** Phase 07.1 — Sequence target-boundary amendment (**Complete**)
+- **Next Phase:** Phase 08 — Splits, Leakage Audit and Reproducible Pipeline (Pending)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -21,6 +21,8 @@
 | **Phase 04R** | Canonical lap-quality layer, extraction refactor, weather timing audit, and regression check | Complete | Clean flags unchanged; as-of weather explains event-count changes; `26/26` tests passing |
 | **Phase 04R.1** | Pit-window yellow rule audit and eligibility adjustment | Complete | `2023`: 433 eligible/391 evaluable (+14/+11); `2024`: 495/467 (+13/+12); 27 rejected-to-eligible, 0 eligible-to-rejected; `2025` structural only; 27/27 tests passing |
 | **Phase 06** | Exploratory Data Analysis (2023 event/lap views; 2024 structural comparison) | Complete | 391 evaluable 2023 events; 21 figures; executed notebook; 2024 target/time values excluded; full suite 31/31 |
+| **Phase 07** | Event features, clean-lap sequence windows, and leakage-safe rebound rollout inputs | Complete | 2023/2024 full feature outputs; 2025 structural outputs only; 2026 untouched; full suite 41/41 |
+| **Phase 07.1** | Allow verified pit jumps at the history-target boundary | Complete | D-003 separates history cutoff from context cutoff; first clean post-stop lap represented; full suite 42/42 |
 
 ---
 
@@ -33,7 +35,17 @@
 - Descriptive lap-view results: robust noise sigma `0.3147 s`, implied 3-vs-2-lap average noise `0.2873 s`, and 5/8/10-clean-history coverage of `11,985` / `8,875` / `7,173` next-lap samples.
 - Structural comparison only: 2023 has `24,422` canonical rows and `79.7%` clean laps; 2024 has `26,606` rows and `78.7%` clean laps. No 2024 target values or lap-time distributions were analyzed; 2025 and 2026 data were not opened.
 - [03_eda_2023.ipynb](../notebooks/03_eda_2023.ipynb) contains executed outputs for all 21 figures. [test_eda.py](../tests/test_eda.py) covers forbidden input paths and the synthetic quadratic noise-floor case; full pytest result: `31 passed`.
-- The Phase 06 instructions were supplied in the conversation and archived at [phase_06.md](./prompts/phase_06.md) on 2026-12-13 at the user's request. The Phase 07 prompt has not yet been provided as a complete file.
+- [phase_06.md](./prompts/phase_06.md) was archived from the supplied instructions; [phase_07.md](./prompts/phase_07.md) was copied from the full prompt supplied by the user. Phase 07 is complete.
+
+## Phase 07 Summary
+
+- [build_features.py](../src/data/build_features.py) creates event features, sequence windows, and rebound rollout datasets. [feature_schema.json](../configs/feature_schema.json) records units, formulas, sources, season availability, and as-of evidence. [race_flags.json](../configs/race_flags.json) records the student-supplied 2023 Qatar 18-lap and 2025 Qatar 25-lap limits; all other races are null.
+- [feature_engineering_report.md](../reports/feature_engineering_report.md) reports feature missingness and structural row counts. After Phase 07.1, 2023 has 433 event rows and 13,818 sequence windows; 2024 has 495 event rows and 16,176 windows; 2025 has 425 event rows and 15,826 windows. Rollout sets contain 384, 468, and 399 events respectively.
+- 2023/2024 sequence coverage and rollout counts are reported. 2025 target values/distributions are not summarized; 2025 outputs are built structurally, using prior-season 2024 targets only as the specified 2025 circuit-prior feature. No 2026 data was opened.
+- Phase 07.1 records D-003 in [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md). A single verified pit jump is now allowed at any of the five gaps; history stays as-of its last lap, while a position-5 target context uses the verified out-lap available at target-lap start. Counts by jump position (0 through 5) are in the report; rebound_step=1 appears in 367, 456, and 384 windows for 2023, 2024, and 2025.
+- The target-evaluable events included in the rollout sets number 349 of 391 in 2023 and 441 of 467 in 2024. The full pytest suite passes: `42 passed`.
+- [test_features.py](../tests/test_features.py) covers the position-5 future-perturbation case, verified pit jumps, SC/deleted-lap/two-stop gaps, hand-computed event features, prior-season circuit context, schema shapes/names, and the 2026 path guard.
+- Phase 07.1 is ready to commit with the requested Phase 07 commit message. No 2025 target values or distributions were reported; 2026 was not opened.
 
 ---
 

@@ -1,0 +1,1388 @@
+{
+  "schema_version": 1,
+  "compound_encoding": {
+    "SOFT": 0,
+    "MEDIUM": 1,
+    "HARD": 2,
+    "one_hot_order": [
+      "SOFT",
+      "MEDIUM",
+      "HARD"
+    ]
+  },
+  "tyre_age_definition": "tyre_age_laps counts laps on the set including laps from earlier sessions and starts at 1 on the out-lap of a fresh set; it is not race laps on this stint.",
+  "pit_time_definition": "pit_in_time is session-relative pit-lane entry and pit_out_time is session-relative pit-lane exit. Their difference includes pit-lane transit and stationary service between those markers.",
+  "prediction_cutoff": "Event features: end of out-lap. Sequence history: end of final history lap. Sequence target context: start of target lap. Rollout contexts reuse only the out-lap values available at the event cutoff.",
+  "columns": [
+    {
+      "name": "event_id",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Stable extracted pit-stop identifier.",
+      "source_columns": [
+        "event_id"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "season",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "year",
+      "formula": "Calendar season.",
+      "source_columns": [
+        "season"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "race_id",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Race identifier.",
+      "source_columns": [
+        "race_id"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "circuit_id",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Static circuit identifier.",
+      "source_columns": [
+        "circuit_id"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "driver_id",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Driver identifier.",
+      "source_columns": [
+        "driver_id"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "team",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "category",
+      "formula": "Team assigned for the race.",
+      "source_columns": [
+        "team"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "transition",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "category",
+      "formula": "Old compound followed by new compound.",
+      "source_columns": [
+        "old_compound",
+        "new_compound"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "mandated_stint_limit_laps",
+      "dataset": "event",
+      "group": "metadata",
+      "unit": "laps",
+      "formula": "Race tyre-set stint limit from student-supplied race regulations; otherwise null.",
+      "source_columns": [
+        "race_id",
+        "race_flags.json"
+      ],
+      "as_of_evidence": "Static identity or verified by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_compound_ord",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "ordinal",
+      "formula": "SOFT=0, MEDIUM=1, HARD=2.",
+      "source_columns": [
+        "old_compound"
+      ],
+      "as_of_evidence": "Old compound selected before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "new_compound_ord",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "ordinal",
+      "formula": "SOFT=0, MEDIUM=1, HARD=2.",
+      "source_columns": [
+        "new_compound"
+      ],
+      "as_of_evidence": "New compound selected by the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "compound_step",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "ordinal steps",
+      "formula": "new_compound_ord - old_compound_ord.",
+      "source_columns": [
+        "old_compound",
+        "new_compound"
+      ],
+      "as_of_evidence": "Both compounds are known by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_is_soft",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Old compound equals SOFT.",
+      "source_columns": [
+        "old_compound"
+      ],
+      "as_of_evidence": "Old compound selected before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_is_medium",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Old compound equals MEDIUM.",
+      "source_columns": [
+        "old_compound"
+      ],
+      "as_of_evidence": "Old compound selected before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_is_hard",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Old compound equals HARD.",
+      "source_columns": [
+        "old_compound"
+      ],
+      "as_of_evidence": "Old compound selected before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "new_is_soft",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "New compound equals SOFT.",
+      "source_columns": [
+        "new_compound"
+      ],
+      "as_of_evidence": "New compound known by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "new_is_medium",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "New compound equals MEDIUM.",
+      "source_columns": [
+        "new_compound"
+      ],
+      "as_of_evidence": "New compound known by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "new_is_hard",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "New compound equals HARD.",
+      "source_columns": [
+        "new_compound"
+      ],
+      "as_of_evidence": "New compound known by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_tyre_age",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Cumulative tyre-set age on the pit-in lap.",
+      "source_columns": [
+        "old_tyre_age"
+      ],
+      "as_of_evidence": "Known on the pit-in lap; tyre age includes earlier sessions and starts at 1 on a fresh set's out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "replacement_tyre_age",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Cumulative tyre-set age on the out-lap.",
+      "source_columns": [
+        "replacement_tyre_age"
+      ],
+      "as_of_evidence": "Known on the out-lap; tyre age includes earlier sessions and starts at 1 on a fresh set's out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "new_tyre_fresh",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Whether the replacement tyre set is fresh.",
+      "source_columns": [
+        "new_tyre_fresh"
+      ],
+      "as_of_evidence": "Known on the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "same_compound",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Whether old and new compounds match.",
+      "source_columns": [
+        "old_compound",
+        "new_compound"
+      ],
+      "as_of_evidence": "Both compounds are known by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_lap_1",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Lap time at pit_in_lap-3.",
+      "source_columns": [
+        "previous_lap_1"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_lap_2",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Lap time at pit_in_lap-2.",
+      "source_columns": [
+        "previous_lap_2"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_lap_3",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Lap time at pit_in_lap-1.",
+      "source_columns": [
+        "previous_lap_3"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_mean_pace",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Mean of the three pre-pit lap times.",
+      "source_columns": [
+        "previous_lap_1",
+        "previous_lap_2",
+        "previous_lap_3"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_std",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Sample standard deviation of the three pre-pit lap times.",
+      "source_columns": [
+        "previous_lap_1",
+        "previous_lap_2",
+        "previous_lap_3"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "previous_slope",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "previous_lap_3 - previous_lap_1.",
+      "source_columns": [
+        "previous_lap_1",
+        "previous_lap_3"
+      ],
+      "as_of_evidence": "Three clean pre-pit laps only.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_stint_clean_laps",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Count of clean old-stint laps before pit-in.",
+      "source_columns": [
+        "old_stint_clean_laps"
+      ],
+      "as_of_evidence": "Old-stint laps ending before pit-in and no later than cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "stint_best_clean_lap",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Fastest clean lap in the old stint before pit-in.",
+      "source_columns": [
+        "stint_best_clean_lap"
+      ],
+      "as_of_evidence": "Old-stint clean laps ending before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "stint_loss_s",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "previous_mean_pace - stint_best_clean_lap.",
+      "source_columns": [
+        "previous_mean_pace",
+        "stint_best_clean_lap"
+      ],
+      "as_of_evidence": "Both quantities use clean old-stint laps before pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "old_stint_deg_slope_s_per_lap",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds/lap",
+      "formula": "Least-squares slope of clean old-stint lap time on stint_lap_index; NaN below five laps.",
+      "source_columns": [
+        "lap_time_seconds",
+        "stint_lap_index",
+        "is_clean_racing_lap"
+      ],
+      "as_of_evidence": "Clean old-stint laps before pit-in and at/before cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "pit_lane_time_s",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "pit_out_time - pit_in_time; elapsed from pit-lane entry to pit-lane exit, including transit and stationary service.",
+      "source_columns": [
+        "pit_in_time",
+        "pit_out_time"
+      ],
+      "as_of_evidence": "Pit markers are observed no later than the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "out_lap_time_s",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Lap duration on pit_out_lap.",
+      "source_columns": [
+        "lap_time_seconds"
+      ],
+      "as_of_evidence": "Out-lap ends at prediction_session_time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "out_lap_vs_prev_mean_s",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "out_lap_time_s - previous_mean_pace.",
+      "source_columns": [
+        "lap_time_seconds",
+        "previous_mean_pace"
+      ],
+      "as_of_evidence": "Out-lap and pre-pit laps end at/before prediction_session_time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "pit_window_yellow",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Whether pit-in or out-lap had a yellow flag.",
+      "source_columns": [
+        "pit_window_yellow"
+      ],
+      "as_of_evidence": "Status observed by the end of the out-lap.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "pit_in_lap",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "lap",
+      "formula": "Pit-in lap counter; fuel-burn proxy.",
+      "source_columns": [
+        "pit_in_lap"
+      ],
+      "as_of_evidence": "Known at pit-in.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "position_at_outlap",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "position",
+      "formula": "Car position on the out-lap.",
+      "source_columns": [
+        "position"
+      ],
+      "as_of_evidence": "Observed on the out-lap, which ends at prediction time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "gap_ahead_at_outlap_s",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Strictly prior on-track gap at the out-lap.",
+      "source_columns": [
+        "gap_ahead_at_outlap_s"
+      ],
+      "as_of_evidence": "Canonical gap uses only earlier on-track timing.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "race_ctx_n",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "events",
+      "formula": "Count of prior evaluable events in this race by prediction time.",
+      "source_columns": [
+        "race_ctx_n"
+      ],
+      "as_of_evidence": "Extractor restricts contributing target windows to earlier completion times.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "race_ctx_median_delta",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Median target delta from prior completed events in this race.",
+      "source_columns": [
+        "race_ctx_median_delta"
+      ],
+      "as_of_evidence": "Extractor restricts contributing target windows to earlier completion times.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "circuit_prior_n",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "events",
+      "formula": "Prior-season evaluable events at this circuit.",
+      "source_columns": [
+        "prior-season target_evaluable",
+        "circuit_id"
+      ],
+      "as_of_evidence": "Previous season only; no same-season outcomes.",
+      "availability": "2024-2025"
+    },
+    {
+      "name": "circuit_prior_median_delta",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Median prior-season target delta at this circuit.",
+      "source_columns": [
+        "prior-season target_pace_delta",
+        "circuit_id"
+      ],
+      "as_of_evidence": "Previous season only; 2023 is unavailable and therefore NaN.",
+      "availability": "2024-2025"
+    },
+    {
+      "name": "track_temp",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "deg C",
+      "formula": "Backward-as-of track temperature at out-lap end.",
+      "source_columns": [
+        "track_temp_asof"
+      ],
+      "as_of_evidence": "Out-lap weather sample time is no later than the out-lap lap_end_time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "air_temp",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "deg C",
+      "formula": "Backward-as-of air temperature at out-lap end.",
+      "source_columns": [
+        "air_temp_asof"
+      ],
+      "as_of_evidence": "Out-lap weather sample time is no later than the out-lap lap_end_time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "humidity",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "percent",
+      "formula": "Backward-as-of humidity at out-lap end.",
+      "source_columns": [
+        "humidity_asof"
+      ],
+      "as_of_evidence": "Out-lap weather sample time is no later than the out-lap lap_end_time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "track_temp_change_5",
+      "dataset": "event",
+      "group": "feature",
+      "unit": "deg C",
+      "formula": "Out-lap track_temp_asof minus track_temp_asof five laps earlier; NaN if the earlier lap is missing.",
+      "source_columns": [
+        "track_temp_asof"
+      ],
+      "as_of_evidence": "Both weather values are backward-as-of and no later than prediction time.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "future_lap_1",
+      "dataset": "event",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Lap time at pit_out_lap+1; outcome only.",
+      "source_columns": [
+        "future_lap_1"
+      ],
+      "as_of_evidence": "Future outcome only; never included in an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "future_lap_2",
+      "dataset": "event",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Lap time at pit_out_lap+2; outcome only.",
+      "source_columns": [
+        "future_lap_2"
+      ],
+      "as_of_evidence": "Future outcome only; never included in an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "future_mean_pace",
+      "dataset": "event",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Mean of future_lap_1 and future_lap_2; outcome only.",
+      "source_columns": [
+        "future_lap_1",
+        "future_lap_2"
+      ],
+      "as_of_evidence": "Future outcome only; never included in an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "target_pace_delta",
+      "dataset": "event",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "future_mean_pace - previous_mean_pace; outcome only.",
+      "source_columns": [
+        "future_mean_pace",
+        "previous_mean_pace"
+      ],
+      "as_of_evidence": "Future outcome only; never included in an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "target_evaluable",
+      "dataset": "event",
+      "group": "target",
+      "unit": "boolean",
+      "formula": "Whether both post-out-lap target laps pass extraction checks.",
+      "source_columns": [
+        "target_evaluable"
+      ],
+      "as_of_evidence": "Future outcome only; never included in an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "lap_time_s",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "lap_time_seconds"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "sector_1_s",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "sector_1_seconds"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "sector_2_s",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "sector_2_seconds"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "sector_3_s",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "sector_3_seconds"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "tyre_age_laps",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "tyre_age_laps"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "stint_lap_index",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "stint_lap_index"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "compound_ord",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "ordinal",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_soft",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_medium",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_hard",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "fresh_tyre",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "fresh_tyre"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "lap_number",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "lap",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "lap_number"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "track_temp_asof",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "deg C",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "track_temp_asof"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "gap_ahead_on_track_s",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "seconds",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "gap_ahead_on_track_s"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "laps_since_prev_step",
+      "dataset": "sequence",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Value on this clean history lap; laps_since_prev_step is 0 for the first step, otherwise lap-number difference.",
+      "source_columns": [
+        "lap_number"
+      ],
+      "as_of_evidence": "History lap ends at/before the window cutoff.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "tyre_age_laps",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "tyre_age_laps"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "stint_lap_index",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "stint_lap_index"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "compound_ord",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "ordinal",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_soft",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_medium",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "is_hard",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "tyre_compound"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "fresh_tyre",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "boolean",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "fresh_tyre"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "lap_number",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "lap",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "lap_number"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "laps_since_prev_step",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "laps",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "lap_number"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "track_temp_asof_prev_lap",
+      "dataset": "sequence_context",
+      "group": "feature",
+      "unit": "deg C",
+      "formula": "Projected from the last history lap, or from the verified out-lap for a jump at position 5; no target-row fields are read.",
+      "source_columns": [
+        "track_temp_asof"
+      ],
+      "as_of_evidence": "Known by target-lap start; weather is the latest backward-as-of value available then.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "y_delta",
+      "dataset": "sequence",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Target lap time minus last history lap time.",
+      "source_columns": [
+        "target lap_time_seconds"
+      ],
+      "as_of_evidence": "Outcome only; excluded from X_seq and X_ctx.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "y_lap_time",
+      "dataset": "sequence",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Raw target lap time.",
+      "source_columns": [
+        "target lap_time_seconds"
+      ],
+      "as_of_evidence": "Outcome only; excluded from X_seq and X_ctx.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "future_lap_1",
+      "dataset": "rollout",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "First post-out-lap target lap time.",
+      "source_columns": [
+        "future_lap_1"
+      ],
+      "as_of_evidence": "Outcome only; excluded from all rollout input arrays.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "future_lap_2",
+      "dataset": "rollout",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Second post-out-lap target lap time.",
+      "source_columns": [
+        "future_lap_2"
+      ],
+      "as_of_evidence": "Outcome only; excluded from all rollout input arrays.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "target_pace_delta",
+      "dataset": "rollout",
+      "group": "target",
+      "unit": "seconds",
+      "formula": "Event target from the extraction table.",
+      "source_columns": [
+        "target_pace_delta"
+      ],
+      "as_of_evidence": "Outcome only; excluded from all rollout input arrays.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "target_evaluable",
+      "dataset": "rollout",
+      "group": "target",
+      "unit": "boolean",
+      "formula": "Event evaluability flag.",
+      "source_columns": [
+        "target_evaluable"
+      ],
+      "as_of_evidence": "Outcome only; excluded from all rollout input arrays.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "sample_id",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Stable race-driver-target-lap sample key.",
+      "source_columns": [
+        "race_id",
+        "driver_id",
+        "target_lap_number"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "season",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "year",
+      "formula": "Calendar season.",
+      "source_columns": [
+        "season"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "race_id",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Race identifier.",
+      "source_columns": [
+        "race_id"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "circuit_id",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Static circuit identifier.",
+      "source_columns": [
+        "circuit_id"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "driver_id",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Driver identifier.",
+      "source_columns": [
+        "driver_id"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "target_lap_number",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "lap",
+      "formula": "Lap number of the outcome row.",
+      "source_columns": [
+        "lap_number"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "crosses_pit",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "boolean",
+      "formula": "Whether the sample crosses one verified pit jump at any of the five gaps.",
+      "source_columns": [
+        "verified event pit markers"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "jump_position",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "position",
+      "formula": "0=no jump; 1-4=jump inside history; 5=jump between final history lap and target.",
+      "source_columns": [
+        "verified event pit markers"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "rebound_event_id",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Matching eligible rebound event or empty.",
+      "source_columns": [
+        "event_id",
+        "pit_out_lap"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "rebound_step",
+      "dataset": "sequence_index",
+      "group": "metadata",
+      "unit": "step",
+      "formula": "1 or 2 when the target lap matches a rebound event; otherwise empty.",
+      "source_columns": [
+        "pit_out_lap",
+        "lap_number"
+      ],
+      "as_of_evidence": "Sample identity/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "event_id",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Eligible event identifier.",
+      "source_columns": [
+        "event_id"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "season",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "year",
+      "formula": "Calendar season.",
+      "source_columns": [
+        "season"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "race_id",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Race identifier.",
+      "source_columns": [
+        "race_id"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "driver_id",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "identifier",
+      "formula": "Driver identifier.",
+      "source_columns": [
+        "driver_id"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "array_index",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "index",
+      "formula": "Row in rollout arrays, empty when excluded.",
+      "source_columns": [
+        "event_id"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "included",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "boolean",
+      "formula": "Whether all five pre-pit laps pass the history requirement.",
+      "source_columns": [
+        "canonical clean flags"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    },
+    {
+      "name": "exclusion_reason",
+      "dataset": "rollout_index",
+      "group": "metadata",
+      "unit": "category",
+      "formula": "Reason an event did not enter the rollout arrays.",
+      "source_columns": [
+        "canonical clean flags",
+        "pit markers"
+      ],
+      "as_of_evidence": "Event availability/coverage metadata; never an input array.",
+      "availability": "2023-2025"
+    }
+  ],
+  "event_columns": [
+    "event_id",
+    "season",
+    "race_id",
+    "circuit_id",
+    "driver_id",
+    "team",
+    "transition",
+    "mandated_stint_limit_laps",
+    "old_compound_ord",
+    "new_compound_ord",
+    "compound_step",
+    "old_is_soft",
+    "old_is_medium",
+    "old_is_hard",
+    "new_is_soft",
+    "new_is_medium",
+    "new_is_hard",
+    "old_tyre_age",
+    "replacement_tyre_age",
+    "new_tyre_fresh",
+    "same_compound",
+    "previous_lap_1",
+    "previous_lap_2",
+    "previous_lap_3",
+    "previous_mean_pace",
+    "previous_std",
+    "previous_slope",
+    "old_stint_clean_laps",
+    "stint_best_clean_lap",
+    "stint_loss_s",
+    "old_stint_deg_slope_s_per_lap",
+    "pit_lane_time_s",
+    "out_lap_time_s",
+    "out_lap_vs_prev_mean_s",
+    "pit_window_yellow",
+    "pit_in_lap",
+    "position_at_outlap",
+    "gap_ahead_at_outlap_s",
+    "race_ctx_n",
+    "race_ctx_median_delta",
+    "circuit_prior_n",
+    "circuit_prior_median_delta",
+    "track_temp",
+    "air_temp",
+    "humidity",
+    "track_temp_change_5",
+    "future_lap_1",
+    "future_lap_2",
+    "future_mean_pace",
+    "target_pace_delta",
+    "target_evaluable"
+  ],
+  "sequence": {
+    "step_features": [
+      "lap_time_s",
+      "sector_1_s",
+      "sector_2_s",
+      "sector_3_s",
+      "tyre_age_laps",
+      "stint_lap_index",
+      "compound_ord",
+      "is_soft",
+      "is_medium",
+      "is_hard",
+      "fresh_tyre",
+      "lap_number",
+      "track_temp_asof",
+      "gap_ahead_on_track_s",
+      "laps_since_prev_step"
+    ],
+    "context_features": [
+      "tyre_age_laps",
+      "stint_lap_index",
+      "compound_ord",
+      "is_soft",
+      "is_medium",
+      "is_hard",
+      "fresh_tyre",
+      "lap_number",
+      "laps_since_prev_step",
+      "track_temp_asof_prev_lap"
+    ],
+    "target_columns": [
+      "y_delta",
+      "y_lap_time"
+    ],
+    "array_shapes": {
+      "X_seq": [
+        "N",
+        5,
+        15
+      ],
+      "X_ctx": [
+        "N",
+        10
+      ],
+      "y_delta": [
+        "N"
+      ],
+      "y_lap_time": [
+        "N"
+      ]
+    },
+    "index_columns": [
+      "sample_id",
+      "season",
+      "race_id",
+      "circuit_id",
+      "driver_id",
+      "target_lap_number",
+      "crosses_pit",
+      "jump_position",
+      "rebound_event_id",
+      "rebound_step"
+    ],
+    "pit_jump_rule": "At most one verified pit jump may occur at any of the five gaps. History features are as-of the end of the last history lap; target context is as-of target-lap start, using the verified out-lap for jump_position 5."
+  },
+  "rollout": {
+    "input_arrays": {
+      "X_hist": [
+        "N",
+        5,
+        15
+      ],
+      "X_ctx_step1": [
+        "N",
+        10
+      ],
+      "X_ctx_step2": [
+        "N",
+        10
+      ]
+    },
+    "target_arrays": {
+      "future_lap_1": [
+        "N"
+      ],
+      "future_lap_2": [
+        "N"
+      ],
+      "target_pace_delta": [
+        "N"
+      ],
+      "target_evaluable": [
+        "N"
+      ]
+    },
+    "index_columns": [
+      "event_id",
+      "season",
+      "race_id",
+      "driver_id",
+      "array_index",
+      "included",
+      "exclusion_reason"
+    ],
+    "history_rule": "Exactly pit_in_lap-5 through pit_in_lap-1, all clean and in the old stint."
+  }
+}
