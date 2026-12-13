@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 04R.1 — Pit-Window Yellow Rule Adjustment (**Complete**)
-- **Next Phase:** Phase 06 — Feature Engineering (Pre-Cutoff Anti-Leakage Features) (Pending)
+- **Current Phase:** Phase 06 — Exploratory Data Analysis (**Complete**)
+- **Next Phase:** Phase 07 — Feature Engineering (Pre-Cutoff Anti-Leakage Features) (Pending)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -20,6 +20,20 @@
 | **Phase 05** | Pit-stop event extraction, eligibility vs. evaluability separation, target construction, provenance, and tests | Complete | Current regenerated tables: `2023` 391/433 evaluable; `2024` 467/495; `2025` structural only |
 | **Phase 04R** | Canonical lap-quality layer, extraction refactor, weather timing audit, and regression check | Complete | Clean flags unchanged; as-of weather explains event-count changes; `26/26` tests passing |
 | **Phase 04R.1** | Pit-window yellow rule audit and eligibility adjustment | Complete | `2023`: 433 eligible/391 evaluable (+14/+11); `2024`: 495/467 (+13/+12); 27 rejected-to-eligible, 0 eligible-to-rejected; `2025` structural only; 27/27 tests passing |
+| **Phase 06** | Exploratory Data Analysis (2023 event/lap views; 2024 structural comparison) | Complete | 391 evaluable 2023 events; 21 figures; executed notebook; 2024 target/time values excluded; full suite 31/31 |
+
+---
+
+## Phase 06 Summary
+
+- [eda_2023.py](../src/analysis/eda_2023.py) generates the Phase 06 report, figures, and executed notebook deterministically. Repeat runs produced byte-identical hashes for all 23 outputs (report, notebook, and 21 figures).
+- [eda_report.md](../reports/eda_report.md) describes the 391 evaluable 2023 events and 2023 clean-lap sequences. The target median is `-1.287 s`; race means account for `25.9%` of target variance.
+- Qatar contributes 30 evaluable events (target median `-0.790 s`, IQR `0.969 s`, versus other races n=361, median `-1.329 s`, IQR `0.845 s`). The reported old-tyre-age distribution includes 8 events at 20 laps, above the stated 18-lap maximum; these events were retained and the age metadata flagged for review.
+- For `pit_window_yellow=True`, n=11 and target median is `-0.978 s`; no interpretation was made because n<15.
+- Descriptive lap-view results: robust noise sigma `0.3147 s`, implied 3-vs-2-lap average noise `0.2873 s`, and 5/8/10-clean-history coverage of `11,985` / `8,875` / `7,173` next-lap samples.
+- Structural comparison only: 2023 has `24,422` canonical rows and `79.7%` clean laps; 2024 has `26,606` rows and `78.7%` clean laps. No 2024 target values or lap-time distributions were analyzed; 2025 and 2026 data were not opened.
+- [03_eda_2023.ipynb](../notebooks/03_eda_2023.ipynb) contains executed outputs for all 21 figures. [test_eda.py](../tests/test_eda.py) covers forbidden input paths and the synthetic quadratic noise-floor case; full pytest result: `31 passed`.
+- The Phase 06 instructions were supplied in the conversation and archived at [phase_06.md](./prompts/phase_06.md) on 2026-12-13 at the user's request. The Phase 07 prompt has not yet been provided as a complete file.
 
 ---
 
