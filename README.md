@@ -1,4 +1,4 @@
-# REBOUND — Formula 1 Post-Pit-Stop Pace Prediction
+﻿# REBOUND â€” Formula 1 Post-Pit-Stop Pace Prediction
 
 **Current status:** data pipeline complete; models in progress.
 
@@ -50,4 +50,4 @@ The `download` stage verifies the checksums of already-present development-seaso
 - `src/validation/`: split manifests and leakage/integrity audit.
 - `tests/`: focused regression, loader and audit tests.
 
-The student implements every baseline and model in NumPy. This repository contains no trained models, model scores or accuracy claims.
+Models (baselines, ridge, MLP, RNN, LSTM) are implemented in NumPy from Phase 09 onwards (D-004). Data pipeline: complete. Models: in progress.
