@@ -85,15 +85,12 @@ def build_split_manifest() -> dict:
 def build_common_eval_manifests(seasons: Iterable[str] = SEASONS) -> dict[str, int]:
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
+    flags_path = ROOT / "configs" / "race_flags.json"
+    flags = json.loads(flags_path.read_text(encoding="utf-8"))
     for season in seasons:
         event_path = PROCESSED_DIR / f"rebound_events_{season}.csv"
-        features_path = PROCESSED_DIR / f"rebound_features_{season}.csv"
         rollout_path = PROCESSED_DIR / f"rebound_rollout_index_{season}.csv"
         events = pd.read_csv(event_path, usecols=["event_id", "race_id", "target_evaluable"])
-        features = pd.read_csv(
-            features_path,
-            usecols=["event_id", "mandated_stint_limit_laps"],
-        )
         rollout = pd.read_csv(rollout_path, usecols=["event_id", "included"])
         evaluable_ids = set(
             events.loc[events["target_evaluable"].map(_truth), "event_id"].astype(str)
@@ -107,13 +104,20 @@ def build_common_eval_manifests(seasons: Iterable[str] = SEASONS) -> dict[str, i
         joined = joined.sort_values(["race_id", "event_id"], kind="mergesort").reset_index(drop=True)
         joined.to_csv(MANIFEST_DIR / f"common_eval_events_{season}.csv", index=False)
 
-        mandated = set(
-            features.loc[
-                pd.to_numeric(features["mandated_stint_limit_laps"], errors="coerce").notna(),
-                "event_id",
-            ].astype(str)
-        )
-        without_mandated = joined.loc[~joined["event_id"].astype(str).isin(mandated)].copy()
+        race_flags = flags.get("races", {})
+        season_flags = {
+            race_id: race_flag
+            for race_id, race_flag in race_flags.items()
+            if str(race_id).startswith(f"{season}_")
+        }
+        mandated_races = {
+            str(race_id)
+            for race_id, race_flag in season_flags.items()
+            if race_flag.get("mandated_stint_limit_laps") is not None
+        }
+        without_mandated = joined.loc[
+            ~joined["race_id"].astype(str).isin(mandated_races)
+        ].copy()
         without_mandated.to_csv(
             MANIFEST_DIR / f"common_eval_events_{season}_no_qatar.csv",
             index=False,

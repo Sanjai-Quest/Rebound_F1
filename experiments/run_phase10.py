@@ -93,10 +93,6 @@ def _frame(season: str, include_qatar: bool) -> pd.DataFrame:
     for column in meta.columns:
         frame[column] = meta[column].to_numpy()
     frame["target_pace_delta"] = y.to_numpy()
-    if not include_qatar:
-        frame = frame.loc[
-            ~frame["race_id"].astype(str).str.contains("_qatar_grand_prix")
-        ].copy()
     return frame.reset_index(drop=True)
 
 

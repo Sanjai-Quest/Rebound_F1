@@ -201,3 +201,19 @@ def test_sequence_loader_shapes_match_schema(loader_files):
     assert X_ctx.shape == (len(index), len(schema["sequence"]["context_features"]))
     assert y_delta.shape == y_lap_time.shape == (len(index),)
     assert pd.read_csv(loaders.PROCESSED_DIR / "seq_windows_index_2023.csv").shape[0] == len(index)
+
+
+def test_2024_qatar_stays_in_no_mandated_manifest():
+    flags = json.loads(
+        (loaders.ROOT / "configs" / "race_flags.json").read_text(encoding="utf-8")
+    )
+    assert flags["races"]["2024_qatar_grand_prix"]["mandated_stint_limit_laps"] is None
+
+    no_qatar = pd.read_csv(
+        loaders.MANIFEST_DIR / "common_eval_events_2024_no_qatar.csv",
+        usecols=["event_id", "race_id"],
+    )
+    qatar_events = no_qatar.loc[
+        no_qatar["race_id"].astype(str).eq("2024_qatar_grand_prix")
+    ]
+    assert len(qatar_events) == 2

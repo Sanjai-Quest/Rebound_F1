@@ -31,7 +31,7 @@ B3 circuit prior is skipped because its prior fields are unavailable in 2023.
 | B0_zero | 441 | 1.5307 s | [1.3686, 1.6737] s | 1.7269 s | 1.4652 s | 0.0567 | 0.0907 | 0.2336 |
 | B1_median | 441 | 0.6389 s | [0.5472, 0.7260] s | 0.8564 s | 0.4803 s | 0.2834 | 0.5102 | 0.7800 |
 | B2_transition | 441 | 0.6341 s | [0.5462, 0.7196] s | 0.8460 s | 0.5003 s | 0.2834 | 0.4989 | 0.7959 |
-| B3_circuit_prior | 441 | 0.6336 s | [0.5257, 0.7588] s | 0.8913 s | 0.4593 s | 0.3016 | 0.5351 | 0.8073 |
+| B3_circuit_prior | 441 | 0.6359 s | [0.5270, 0.7666] s | 0.8942 s | 0.4593 s | 0.3016 | 0.5351 | 0.8027 |
 | B4_race_context | 441 | 0.6341 s | [0.5513, 0.7160] s | 0.8293 s | 0.4955 s | 0.2698 | 0.5057 | 0.7755 |
 
 ### exclude_mandated=True
@@ -41,16 +41,16 @@ B3 circuit prior is skipped because its prior fields are unavailable in 2023.
 | B0_zero | 441 | 1.5307 s | [1.3686, 1.6737] s | 1.7269 s | 1.4652 s | 0.0567 | 0.0907 | 0.2336 |
 | B1_median | 441 | 0.6317 s | [0.5430, 0.7170] s | 0.8475 s | 0.4731 s | 0.2902 | 0.5215 | 0.7800 |
 | B2_transition | 441 | 0.6270 s | [0.5403, 0.7111] s | 0.8359 s | 0.4788 s | 0.2902 | 0.5125 | 0.7982 |
-| B3_circuit_prior | 441 | 0.6317 s | [0.5243, 0.7570] s | 0.8892 s | 0.4647 s | 0.3039 | 0.5351 | 0.8095 |
+| B3_circuit_prior | 441 | 0.6342 s | [0.5255, 0.7635] s | 0.8925 s | 0.4647 s | 0.3039 | 0.5351 | 0.8050 |
 | B4_race_context | 441 | 0.6349 s | [0.5512, 0.7166] s | 0.8299 s | 0.4925 s | 0.2721 | 0.5057 | 0.7755 |
 
 ## Plain reading
 
-Best in the full Setup B is **B3_circuit_prior** at 0.6336 s MAE [0.5257, 0.7588] s.
+Best in the full Setup B is **B2_transition** at 0.6341 s MAE [0.5462, 0.7196] s.
 The no-Qatar setup ranks **B2_transition** first at 0.6270 s MAE [0.5403, 0.7111] s.
 The Setup B CI overlap check is yes.
-The full-setup ranking is B3_circuit_prior, B2_transition, B4_race_context, B1_median, B0_zero; the no-Qatar ranking is B2_transition, B1_median, B3_circuit_prior, B4_race_context, B0_zero.
+The full-setup ranking is B2_transition, B4_race_context, B3_circuit_prior, B1_median, B0_zero; the no-Qatar ranking is B2_transition, B1_median, B3_circuit_prior, B4_race_context, B0_zero.
 
 ## Phase 10 bar
 
-Every later model must beat B3_circuit_prior on Setup B: 0.6336 s MAE [0.5257, 0.7588] s.
+Every later model must beat B2_transition on Setup B: 0.6341 s MAE [0.5462, 0.7196] s.

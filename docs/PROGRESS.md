@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 10 â€” Paired Comparisons, D-005 and Ridge (**Complete**)
-- **Next Phase:** Phase 11 (awaiting the approved phase prompt)
+- **Current Phase:** Phase 11 â€” Training Utilities, Gradient Checks and MLP (**Complete**)
+- **Next Phase:** Phase 12 (awaiting the approved phase prompt)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -26,6 +26,7 @@
 | **Phase 08** | Split manifests, loaders, leakage audit, and reproducible pipeline | Complete | Common evaluation sets, schema-driven loaders, 10/10 audit checks, and end-to-end rebuild verified |
 | **Phase 09** | D-004, NumPy/Pandas metrics, baselines and gate outputs | Complete | NumPy/Pandas metrics and baselines; 2023/2024 development results; full suite 60/60 |
 | **Phase 10** | Paired race bootstrap, D-005 circuit-prior rule, ridge and Huber ridge | Complete | Full pytest suite: 67 passed; final leakage/integrity audit: 10/10 passed |
+| **Phase 11** | Adam, Huber loss, gradient checks, MLP and paired comparisons | Complete | Full pytest suite: 75 passed; final leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -77,6 +78,17 @@
 - D-005 changed only the circuit-prior fields for four 2024 Qatar events and 21 2025 Qatar events; 2025 was checked structurally only. Other 2023/2024 generated outputs matched within `1e-9`; rebuilt sequence/rollout arrays had only sub-`1.5e-14` floating-point drift.
 - [phase10_setupA.csv](../results/phase10_setupA.csv), [phase10_setupB.csv](../results/phase10_setupB.csv), [phase10_predictions_setupB.csv](../results/phase10_predictions_setupB.csv), [phase10_ablation_setupA.csv](../results/phase10_ablation_setupA.csv), and [phase10_preprocessing_drops.csv](../results/phase10_preprocessing_drops.csv) contain the requested results and fold-level dropped-feature records.
 - Full validation completed: `67 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+- Phase 11 found that the 2024 no-Qatar manifest drift came from a name filter in `run_phase10.py`, not from `race_flags.json`. The old `_qatar_grand_prix` filter removed two 2024 Qatar event IDs and changed the count from 441 to 439; removed IDs were `2024_qatar_grand_prix_BOT_pit_24_25` and `2024_qatar_grand_prix_RUS_pit_23_24`. The filter was removed and the manifest rebuilt from race flags; 2024 no-mandated count is restored to 441, with both 2024 Qatar events retained.
+
+## Phase 11 Summary
+
+- [train_utils.py](../src/models/train_utils.py) implements Adam, Huber loss and gradient utilities, mini-batch iteration, early stopping, chronological validation-race selection and reusable gradient checking.
+- [mlp.py](../src/models/mlp.py) implements float64 one-hidden-layer MLP training with RidgePreprocessor reuse, He initialisation, median output bias, Huber loss and Adam.
+- [run_phase11.py](../experiments/run_phase11.py) runs Setup A/B nested chronological validation, 5 seeds, paired comparisons and training curves.
+- Setup B MLP MAE is `0.5517 s` with mandated-limit races and `0.5525 s` without them. It beats B1, but the paired differences versus Huber ridge are positive, so it does not beat the ridge bar.
+- The full six-config Setup A grid was used. Setup B chose H=16 and weight decay `0.01`; Setup B runtime was `62.93 s` and Setup A runtime was `264.41 s`.
+- [phase11_setupA.csv](../results/phase11_setupA.csv), [phase11_setupB.csv](../results/phase11_setupB.csv), [phase11_config_search.csv](../results/phase11_config_search.csv), [phase11_predictions_setupB.csv](../results/phase11_predictions_setupB.csv), [phase11_mlp.md](../reports/phase11_mlp.md), and [phase11_training_curves.png](../reports/figures/phase11_training_curves.png) contain the required outputs.
+- Full validation completed: `75 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 
