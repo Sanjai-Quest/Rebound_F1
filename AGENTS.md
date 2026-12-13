@@ -21,6 +21,5 @@
 ## Responsibility boundary
 
 - Assistant scope is ingestion, normalization, cleaning, event extraction, feature/target engineering, and tests.
-- Do not implement, train, or tune models, and do not compute baseline scores.
 
 Before any work, read `docs/PROGRESS.md` and the current phase prompt in `docs/prompts/`.

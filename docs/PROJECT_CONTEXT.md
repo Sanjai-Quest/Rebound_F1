@@ -1,4 +1,4 @@
-# REBOUND — Project Context, Requirements, and Restrictions
+﻿# REBOUND â€” Project Context, Requirements, and Restrictions
 
 ## 1. Project Overview
 
@@ -20,7 +20,7 @@
 | Initial Training | `2023` | Exploratory data analysis, pipeline design, initial training datasets |
 | Validation | `2024` | Feature validation and hyperparameter/architecture selection (by student) |
 | Historical Backtesting | `2025` | Out-of-time historical backtesting prior to final fit |
-| Final Training | `2023–2025` | Combined training set after model selection is frozen |
+| Final Training | `2023â€“2025` | Combined training set after model selection is frozen |
 | Final Evaluation (Holdout) | `2026` | Completely unseen final evaluation |
 
 - **2026 Holdout Isolation:** The `2026` season data stored under `data/holdout/2026/` must **never** be used during development, exploratory analysis, schema tuning, or feature selection.
@@ -28,20 +28,20 @@
 ## 4. Division of Responsibilities
 
 - **Assistant / Data Engineering Scope:** Environment setup, data ingestion, integrity validation, cleaning, pit-stop window extraction, feature/target dataset engineering, manifest generation, and automated tests.
-- **Student / Modeling Scope:** The student will independently implement **all mathematical models using NumPy**. No model definitions, training loops, or ML framework wrappers may be added by the data engineering pipeline.
+- **Modeling Scope (D-004):** From Phase 09 the agent implements and trains all models (baselines, ridge, MLP, RNN, LSTM, rollout) in NumPy; the student reviews and approves at each gate.
 
 ## 5. Global Restrictions (Apply to All Phases)
 
 1. **CPU-based development only.**
 2. **No TensorFlow or PyTorch** (or deep learning frameworks).
-3. **No predictive models or model training** in the engineering codebase.
+3. **Models only from Phase 09 onwards (D-004)**, NumPy and pandas only, CPU only, following every data-integrity rule.
 4. **No frontend, REST API, or microservices.**
-5. **No fabricated datasets or results** — all outputs must derive from genuine race data and verified runs.
-6. **Never modify original raw data** — `data/raw/` and `data/holdout/` are strictly read-only inputs.
+5. **No fabricated datasets or results** â€” all outputs must derive from genuine race data and verified runs.
+6. **Never modify original raw data** â€” `data/raw/` and `data/holdout/` are strictly read-only inputs.
 7. **Never use 2026 for development or feature selection.**
-8. **Keep implementation beginner-friendly** — clear structure, readable Python, minimal magic.
-9. **Document all assumptions and decisions** — keep `docs/` updated whenever a design choice is made.
-10. **Use meaningful function names and concise explanations** — write self-explanatory code with focused docstrings and comments explaining *why*.
+8. **Keep implementation beginner-friendly** â€” clear structure, readable Python, minimal magic.
+9. **Document all assumptions and decisions** â€” keep `docs/` updated whenever a design choice is made.
+10. **Use meaningful function names and concise explanations** â€” write self-explanatory code with focused docstrings and comments explaining *why*.
 
 ## 6. Environment & Tooling Baseline
 
