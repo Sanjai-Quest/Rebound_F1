@@ -59,3 +59,5 @@
 > D-003 (2026-12-13): Sequence windows may jump one verified pit stop in any position; history features are as-of the end of the last history lap, target context as-of the start of the target lap.
 
 D-004 (2026-12-13): From Phase 09 the agent implements and trains models under the same data rules. The student reviews and approves at each gate. This replaces the earlier "student writes all models" restriction.
+
+D-005: Circuit prior is not used across races with mandated stint limits, because forced-stint races are not comparable to normal ones.

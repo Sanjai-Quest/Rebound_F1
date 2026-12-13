@@ -174,8 +174,8 @@ Rates exclude target columns. The 2025 section reports feature missingness only;
 | event.gap_ahead_at_outlap_s | 0.0000 |
 | event.race_ctx_n | 0.0000 |
 | event.race_ctx_median_delta | 16.1616 |
-| event.circuit_prior_n | 0.0000 |
-| event.circuit_prior_median_delta | 13.5354 |
+| event.circuit_prior_n | 0.8081 |
+| event.circuit_prior_median_delta | 14.3434 |
 | event.track_temp | 0.0000 |
 | event.air_temp | 0.0000 |
 | event.humidity | 0.0000 |
@@ -277,8 +277,8 @@ Rates exclude target columns. The 2025 section reports feature missingness only;
 | event.gap_ahead_at_outlap_s | 0.0000 |
 | event.race_ctx_n | 0.0000 |
 | event.race_ctx_median_delta | 13.1765 |
-| event.circuit_prior_n | 0.0000 |
-| event.circuit_prior_median_delta | 13.6471 |
+| event.circuit_prior_n | 4.9412 |
+| event.circuit_prior_median_delta | 18.5882 |
 | event.track_temp | 0.0000 |
 | event.air_temp | 0.0000 |
 | event.humidity | 0.0000 |

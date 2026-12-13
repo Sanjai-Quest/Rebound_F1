@@ -361,6 +361,15 @@ def test_circuit_prior_uses_only_previous_season_events() -> None:
     assert priors["circuit_a"] == (2, 2.0)
     assert priors["circuit_b"] == (1, 50.0)
     assert build_circuit_priors("2023", prior_events, prior_laps) == {}
+    blocked_priors = build_circuit_priors(
+        "2024",
+        prior_events,
+        prior_laps,
+        {"2023_a": {"mandated_stint_limit_laps": 18}},
+    )
+    assert pd.isna(blocked_priors["circuit_a"][0])
+    assert pd.isna(blocked_priors["circuit_a"][1])
+    assert blocked_priors["circuit_b"] == (1, 50.0)
 
     laps_2023 = make_laps(list(range(1, 13)), pit_pairs=((7, 8),))
     event_2023 = make_event()
@@ -390,6 +399,16 @@ def test_circuit_prior_uses_only_previous_season_events() -> None:
     ).iloc[0]
     assert available["circuit_prior_n"] == 2
     assert available["circuit_prior_median_delta"] == pytest.approx(2.0)
+
+    limited_event = build_event_features(
+        event_2024,
+        laps_2024,
+        "2024",
+        {"2024_test_grand_prix": {"mandated_stint_limit_laps": 25}},
+        priors,
+    ).iloc[0]
+    assert pd.isna(limited_event["circuit_prior_n"])
+    assert pd.isna(limited_event["circuit_prior_median_delta"])
 
 
 def test_npz_shapes_and_feature_names_match_schema_without_targets_in_inputs() -> None:

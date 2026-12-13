@@ -241,9 +241,11 @@ def build_circuit_priors(
     season: str,
     prior_events: pd.DataFrame | None,
     prior_laps: pd.DataFrame | None,
+    race_flags: dict[str, Any] | None = None,
 ) -> dict[str, tuple[int, float]]:
     if season == "2023" or prior_events is None or prior_laps is None:
         return {}
+    race_flags = race_flags or {}
     race_circuit = (
         prior_laps[["race_id", "circuit_id"]]
         .dropna()
@@ -251,20 +253,28 @@ def build_circuit_priors(
         .set_index("race_id")["circuit_id"]
         .to_dict()
     )
+    blocked_circuits = {
+        str(circuit)
+        for race_id, circuit in race_circuit.items()
+        if race_flags.get(str(race_id), {}).get("mandated_stint_limit_laps") is not None
+    }
     events = prior_events.copy()
     events["target_evaluable"] = events["target_evaluable"].map(_boolean)
     events["target_pace_delta"] = pd.to_numeric(events["target_pace_delta"], errors="coerce")
     events["circuit_id"] = events["race_id"].map(race_circuit)
+    events = events.loc[~events["circuit_id"].astype(str).isin(blocked_circuits)]
     valid = events.loc[
         events["target_evaluable"].eq(True)
         & events["target_pace_delta"].notna()
         & events["circuit_id"].notna()
     ]
     grouped = valid.groupby("circuit_id")["target_pace_delta"]
-    return {
+    priors = {
         str(circuit): (int(values.count()), float(values.median()))
         for circuit, values in grouped
     }
+    priors.update({circuit: (np.nan, np.nan) for circuit in blocked_circuits})
+    return priors
 
 
 def build_event_features(
@@ -338,7 +348,10 @@ def build_event_features(
         if not circuit:
             circuit = str(event.get("circuit_id", ""))
         prior_n, prior_median = circuit_priors.get(circuit, (0, np.nan))
-        if season == "2023":
+        current_race_limited = (
+            race_flags.get(race_id, {}).get("mandated_stint_limit_laps") is not None
+        )
+        if season == "2023" or current_race_limited:
             prior_n, prior_median = np.nan, np.nan
 
         out_lap_number = pit_out
@@ -811,8 +824,8 @@ def feature_schema_document() -> dict[str, Any]:
         "gap_ahead_at_outlap_s": ("seconds", "Strictly prior on-track gap at the out-lap.", ["gap_ahead_at_outlap_s"], "Canonical gap uses only earlier on-track timing."),
         "race_ctx_n": ("events", "Count of prior evaluable events in this race by prediction time.", ["race_ctx_n"], "Extractor restricts contributing target windows to earlier completion times."),
         "race_ctx_median_delta": ("seconds", "Median target delta from prior completed events in this race.", ["race_ctx_median_delta"], "Extractor restricts contributing target windows to earlier completion times."),
-        "circuit_prior_n": ("events", "Prior-season evaluable events at this circuit.", ["prior-season target_evaluable", "circuit_id"], "Previous season only; no same-season outcomes."),
-        "circuit_prior_median_delta": ("seconds", "Median prior-season target delta at this circuit.", ["prior-season target_pace_delta", "circuit_id"], "Previous season only; 2023 is unavailable and therefore NaN."),
+        "circuit_prior_n": ("events", "Prior-season evaluable events at this circuit, unless either race has a mandated stint limit.", ["prior-season target_evaluable", "circuit_id", "race_flags.json"], "Previous season only; no same-season outcomes. NaN when the current or prior race at this circuit has a mandated stint limit."),
+        "circuit_prior_median_delta": ("seconds", "Median prior-season target delta at this circuit, unless either race has a mandated stint limit.", ["prior-season target_pace_delta", "circuit_id", "race_flags.json"], "Previous season only; no same-season outcomes. NaN when the current or prior race at this circuit has a mandated stint limit."),
         "track_temp": ("deg C", "Backward-as-of track temperature at out-lap end.", ["track_temp_asof"], "Out-lap weather sample time is no later than the out-lap lap_end_time."),
         "air_temp": ("deg C", "Backward-as-of air temperature at out-lap end.", ["air_temp_asof"], "Out-lap weather sample time is no later than the out-lap lap_end_time."),
         "humidity": ("percent", "Backward-as-of humidity at out-lap end.", ["humidity_asof"], "Out-lap weather sample time is no later than the out-lap lap_end_time."),
@@ -1114,7 +1127,7 @@ def build_all(
     for season in selected_seasons:
         prior_events = events.get(str(int(season) - 1))
         prior_laps = canonical.get(str(int(season) - 1))
-        priors = build_circuit_priors(season, prior_events, prior_laps)
+        priors = build_circuit_priors(season, prior_events, prior_laps, merged_races)
         event_features = build_event_features(
             events[season],
             canonical[season],

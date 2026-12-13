@@ -513,12 +513,13 @@
       "dataset": "event",
       "group": "feature",
       "unit": "events",
-      "formula": "Prior-season evaluable events at this circuit.",
+      "formula": "Prior-season evaluable events at this circuit, unless either race has a mandated stint limit.",
       "source_columns": [
         "prior-season target_evaluable",
-        "circuit_id"
+        "circuit_id",
+        "race_flags.json"
       ],
-      "as_of_evidence": "Previous season only; no same-season outcomes.",
+      "as_of_evidence": "Previous season only; no same-season outcomes. NaN when the current or prior race at this circuit has a mandated stint limit.",
       "availability": "2024-2025"
     },
     {
@@ -526,12 +527,13 @@
       "dataset": "event",
       "group": "feature",
       "unit": "seconds",
-      "formula": "Median prior-season target delta at this circuit.",
+      "formula": "Median prior-season target delta at this circuit, unless either race has a mandated stint limit.",
       "source_columns": [
         "prior-season target_pace_delta",
-        "circuit_id"
+        "circuit_id",
+        "race_flags.json"
       ],
-      "as_of_evidence": "Previous season only; 2023 is unavailable and therefore NaN.",
+      "as_of_evidence": "Previous season only; no same-season outcomes. NaN when the current or prior race at this circuit has a mandated stint limit.",
       "availability": "2024-2025"
     },
     {

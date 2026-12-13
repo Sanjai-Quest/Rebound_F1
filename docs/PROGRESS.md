@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 08 â€” Splits, Leakage Audit and Reproducible Pipeline (**Complete**)
-- **Next Phase:** Phase 09 â€” Baselines (student-owned)
+- **Current Phase:** Phase 10 â€” Paired Comparisons, D-005 and Ridge (**Complete**)
+- **Next Phase:** Phase 11 (awaiting the approved phase prompt)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -25,6 +25,7 @@
 | **Phase 07.1** | Allow verified pit jumps at the history-target boundary | Complete | D-003 separates history cutoff from context cutoff; first clean post-stop lap represented; full suite 42/42 |
 | **Phase 08** | Split manifests, loaders, leakage audit, and reproducible pipeline | Complete | Common evaluation sets, schema-driven loaders, 10/10 audit checks, and end-to-end rebuild verified |
 | **Phase 09** | D-004, NumPy/Pandas metrics, baselines and gate outputs | Complete | NumPy/Pandas metrics and baselines; 2023/2024 development results; full suite 60/60 |
+| **Phase 10** | Paired race bootstrap, D-005 circuit-prior rule, ridge and Huber ridge | Complete | Full pytest suite: 67 passed; final leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -67,6 +68,15 @@
 - [run_baselines.py](../experiments/run_baselines.py) runs Setup A on 2023 leave-one-race-out folds and Setup B on the 2023-to-2024 development split, both with and without mandated stint-limit races.
 - [phase09_setupA.csv](../results/phase09_setupA.csv), [phase09_setupB.csv](../results/phase09_setupB.csv) and [phase09_predictions_setupB.csv](../results/phase09_predictions_setupB.csv) contain the Phase 09 results. [phase09_baselines.md](../reports/phase09_baselines.md) records both tables and the Phase 10 baseline bar.
 - The full pytest suite passes: `60 passed`.
+
+## Phase 10 Summary
+
+- [metrics.py](../src/models/metrics.py) adds paired race-level MAE bootstrap comparisons; [ridge.py](../src/models/ridge.py) implements fold-local imputation, missing indicators, standardization, closed-form ridge, and Huber IRLS.
+- [run_phase10.py](../experiments/run_phase10.py) runs nested leave-one-race-out tuning on 2023, 2023-to-2024 evaluation, paired comparisons, ablations, and coefficient reporting. No 2025 or 2026 data was loaded for modeling.
+- [phase10_ridge.md](../reports/phase10_ridge.md) reports the Setup A/B results and 2024 shift diagnostics. Setup B ridge MAE is `0.5217 s` with Qatar and `0.5082 s` without Qatar; the paired 95% CIs versus B1 are entirely below zero in both settings.
+- D-005 changed only the circuit-prior fields for four 2024 Qatar events and 21 2025 Qatar events; 2025 was checked structurally only. Other 2023/2024 generated outputs matched within `1e-9`; rebuilt sequence/rollout arrays had only sub-`1.5e-14` floating-point drift.
+- [phase10_setupA.csv](../results/phase10_setupA.csv), [phase10_setupB.csv](../results/phase10_setupB.csv), [phase10_predictions_setupB.csv](../results/phase10_predictions_setupB.csv), [phase10_ablation_setupA.csv](../results/phase10_ablation_setupA.csv), and [phase10_preprocessing_drops.csv](../results/phase10_preprocessing_drops.csv) contain the requested results and fold-level dropped-feature records.
+- Full validation completed: `67 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 
