@@ -1,0 +1,196 @@
+{
+  "source": "session_info.json total_laps, read-only raw metadata",
+  "seasons": {
+    "2023": {
+      "2023_abu_dhabi_grand_prix": {
+        "race_name": "Abu Dhabi Grand Prix",
+        "scheduled_laps": 58
+      },
+      "2023_australian_grand_prix": {
+        "race_name": "Australian Grand Prix",
+        "scheduled_laps": 58
+      },
+      "2023_austrian_grand_prix": {
+        "race_name": "Austrian Grand Prix",
+        "scheduled_laps": 71
+      },
+      "2023_azerbaijan_grand_prix": {
+        "race_name": "Azerbaijan Grand Prix",
+        "scheduled_laps": 51
+      },
+      "2023_bahrain_grand_prix": {
+        "race_name": "Bahrain Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2023_belgian_grand_prix": {
+        "race_name": "Belgian Grand Prix",
+        "scheduled_laps": 44
+      },
+      "2023_british_grand_prix": {
+        "race_name": "British Grand Prix",
+        "scheduled_laps": 52
+      },
+      "2023_canadian_grand_prix": {
+        "race_name": "Canadian Grand Prix",
+        "scheduled_laps": 70
+      },
+      "2023_dutch_grand_prix": {
+        "race_name": "Dutch Grand Prix",
+        "scheduled_laps": 72
+      },
+      "2023_hungarian_grand_prix": {
+        "race_name": "Hungarian Grand Prix",
+        "scheduled_laps": 70
+      },
+      "2023_italian_grand_prix": {
+        "race_name": "Italian Grand Prix",
+        "scheduled_laps": 51
+      },
+      "2023_japanese_grand_prix": {
+        "race_name": "Japanese Grand Prix",
+        "scheduled_laps": 53
+      },
+      "2023_las_vegas_grand_prix": {
+        "race_name": "Las Vegas Grand Prix",
+        "scheduled_laps": 50
+      },
+      "2023_mexico_city_grand_prix": {
+        "race_name": "Mexico City Grand Prix",
+        "scheduled_laps": 71
+      },
+      "2023_miami_grand_prix": {
+        "race_name": "Miami Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2023_monaco_grand_prix": {
+        "race_name": "Monaco Grand Prix",
+        "scheduled_laps": 78
+      },
+      "2023_qatar_grand_prix": {
+        "race_name": "Qatar Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2023_saudi_arabian_grand_prix": {
+        "race_name": "Saudi Arabian Grand Prix",
+        "scheduled_laps": 50
+      },
+      "2023_singapore_grand_prix": {
+        "race_name": "Singapore Grand Prix",
+        "scheduled_laps": 62
+      },
+      "2023_spanish_grand_prix": {
+        "race_name": "Spanish Grand Prix",
+        "scheduled_laps": 66
+      },
+      "2023_sao_paulo_grand_prix": {
+        "race_name": "S\u00e3o Paulo Grand Prix",
+        "scheduled_laps": 71
+      },
+      "2023_united_states_grand_prix": {
+        "race_name": "United States Grand Prix",
+        "scheduled_laps": 56
+      }
+    },
+    "2024": {
+      "2024_abu_dhabi_grand_prix": {
+        "race_name": "Abu Dhabi Grand Prix",
+        "scheduled_laps": 58
+      },
+      "2024_australian_grand_prix": {
+        "race_name": "Australian Grand Prix",
+        "scheduled_laps": 58
+      },
+      "2024_austrian_grand_prix": {
+        "race_name": "Austrian Grand Prix",
+        "scheduled_laps": 71
+      },
+      "2024_azerbaijan_grand_prix": {
+        "race_name": "Azerbaijan Grand Prix",
+        "scheduled_laps": 51
+      },
+      "2024_bahrain_grand_prix": {
+        "race_name": "Bahrain Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2024_belgian_grand_prix": {
+        "race_name": "Belgian Grand Prix",
+        "scheduled_laps": 44
+      },
+      "2024_british_grand_prix": {
+        "race_name": "British Grand Prix",
+        "scheduled_laps": 52
+      },
+      "2024_canadian_grand_prix": {
+        "race_name": "Canadian Grand Prix",
+        "scheduled_laps": 70
+      },
+      "2024_chinese_grand_prix": {
+        "race_name": "Chinese Grand Prix",
+        "scheduled_laps": 56
+      },
+      "2024_dutch_grand_prix": {
+        "race_name": "Dutch Grand Prix",
+        "scheduled_laps": 72
+      },
+      "2024_emilia_romagna_grand_prix": {
+        "race_name": "Emilia Romagna Grand Prix",
+        "scheduled_laps": 63
+      },
+      "2024_hungarian_grand_prix": {
+        "race_name": "Hungarian Grand Prix",
+        "scheduled_laps": 70
+      },
+      "2024_italian_grand_prix": {
+        "race_name": "Italian Grand Prix",
+        "scheduled_laps": 53
+      },
+      "2024_japanese_grand_prix": {
+        "race_name": "Japanese Grand Prix",
+        "scheduled_laps": 53
+      },
+      "2024_las_vegas_grand_prix": {
+        "race_name": "Las Vegas Grand Prix",
+        "scheduled_laps": 50
+      },
+      "2024_mexico_city_grand_prix": {
+        "race_name": "Mexico City Grand Prix",
+        "scheduled_laps": 71
+      },
+      "2024_miami_grand_prix": {
+        "race_name": "Miami Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2024_monaco_grand_prix": {
+        "race_name": "Monaco Grand Prix",
+        "scheduled_laps": 78
+      },
+      "2024_qatar_grand_prix": {
+        "race_name": "Qatar Grand Prix",
+        "scheduled_laps": 57
+      },
+      "2024_saudi_arabian_grand_prix": {
+        "race_name": "Saudi Arabian Grand Prix",
+        "scheduled_laps": 50
+      },
+      "2024_singapore_grand_prix": {
+        "race_name": "Singapore Grand Prix",
+        "scheduled_laps": 62
+      },
+      "2024_spanish_grand_prix": {
+        "race_name": "Spanish Grand Prix",
+        "scheduled_laps": 66
+      },
+      "2024_sao_paulo_grand_prix": {
+        "race_name": "S\u00e3o Paulo Grand Prix",
+        "scheduled_laps": 69
+      },
+      "2024_united_states_grand_prix": {
+        "race_name": "United States Grand Prix",
+        "scheduled_laps": 56
+      }
+    }
+  },
+  "unavailable": {
+    "2025": "No session_info.json with a verified total_laps field in the available historical raw data."
+  }
+}

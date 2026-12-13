@@ -10,9 +10,11 @@ import pytest
 
 from src.data.extract_events import (
     EVENT_COLUMNS,
+    _race_context_values,
     extract_events_from_dataframe,
     process_season,
 )
+from src.data.clean import clean_laps_dataframe
 
 
 def _lap(
@@ -96,9 +98,16 @@ def _standard_stint_fixture() -> list[dict]:
     ]
 
 
+def _extract(rows: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    empty_weather = pd.DataFrame(
+        columns=["season", "race_id", "weather_time_seconds", "rainfall"]
+    )
+    canonical = clean_laps_dataframe(pd.DataFrame(rows), empty_weather)
+    return extract_events_from_dataframe(canonical)
+
+
 def test_normal_tyre_replacement_and_target_calculation() -> None:
-    df = pd.DataFrame(_standard_stint_fixture())
-    elig, rej, prov = extract_events_from_dataframe(df)
+    elig, rej, prov = _extract(_standard_stint_fixture())
 
     assert len(elig) == 1
     assert len(rej) == 0
@@ -118,6 +127,12 @@ def test_normal_tyre_replacement_and_target_calculation() -> None:
     assert row["previous_lap_2"] == pytest.approx(94.50)
     assert row["previous_lap_3"] == pytest.approx(94.80)
     assert row["previous_mean_pace"] == pytest.approx(94.50)
+    assert row["stint_best_clean_lap"] == pytest.approx(94.00)
+    assert row["stint_loss_s"] == pytest.approx(0.50)
+    assert row["old_stint_clean_laps"] == 4
+    assert row["race_ctx_n"] == 0
+    assert pd.isna(row["race_ctx_median_delta"])
+    assert bool(row["pit_window_yellow"]) is False
     assert row["future_lap_1"] == pytest.approx(93.60)
     assert row["future_lap_2"] == pytest.approx(93.20)
     assert row["future_mean_pace"] == pytest.approx(93.40)
@@ -131,7 +146,7 @@ def test_same_compound_replacement_vs_unverified_no_change() -> None:
     rows_fresh = _standard_stint_fixture()
     for r in rows_fresh[5:]:
         r["tyre_compound"] = "MEDIUM"
-    elig1, rej1, _ = extract_events_from_dataframe(pd.DataFrame(rows_fresh))
+    elig1, rej1, _ = _extract(rows_fresh)
     assert len(elig1) == 1 and bool(elig1.iloc[0]["same_compound"]) is True
 
     # Unverified same-compound stop (not fresh and age incremented by +1 across pit)
@@ -140,7 +155,7 @@ def test_same_compound_replacement_vs_unverified_no_change() -> None:
         r["tyre_compound"] = "MEDIUM"
         r["fresh_tyre"] = False
         r["tyre_age_laps"] = 19 + idx
-    elig2, rej2, prov2 = extract_events_from_dataframe(pd.DataFrame(rows_nochg))
+    elig2, rej2, prov2 = _extract(rows_nochg)
     assert len(elig2) == 0
     assert len(rej2) == 1
     assert rej2.iloc[0]["rejection_reason"] == "unverified_tyre_change"
@@ -166,7 +181,7 @@ def test_multiple_pit_stops_by_one_driver_and_unique_event_ids() -> None:
         _lap(35, 92.5, stint=3, compound="HARD", age=2),
         _lap(36, 92.3, stint=3, compound="HARD", age=3),
     ]
-    elig, rej, prov = extract_events_from_dataframe(pd.DataFrame(stint1 + stint2))
+    elig, rej, prov = _extract(stint1 + stint2)
     assert len(elig) == 2 and len(rej) == 0
     assert elig["event_id"].nunique() == 2
     assert prov["event_id"].nunique() == 2
@@ -182,13 +197,13 @@ def test_missing_pre_pit_and_missing_post_pit_laps() -> None:
         _lap(5, 92.5, stint=2, compound="HARD", age=2),
         _lap(6, 92.4, stint=2, compound="HARD", age=3),
     ]
-    elig_e, rej_e, _ = extract_events_from_dataframe(pd.DataFrame(early_pit))
+    elig_e, rej_e, _ = _extract(early_pit)
     assert len(elig_e) == 0
     assert rej_e.iloc[0]["rejection_reason"] == "missing_pre_pit_lap"
 
     # Missing post-pit lap (driver retires after future_lap_1) -> prediction_eligible=True, target_evaluable=False
     retire_post = _standard_stint_fixture()[:-1]  # drops lap 21
-    elig_r, rej_r, _ = extract_events_from_dataframe(pd.DataFrame(retire_post))
+    elig_r, rej_r, _ = _extract(retire_post)
     assert len(elig_r) == 1 and len(rej_r) == 0
     assert bool(elig_r.iloc[0]["prediction_eligible"]) is True
     assert bool(elig_r.iloc[0]["target_evaluable"]) is False
@@ -200,32 +215,52 @@ def test_invalid_timing_wet_weather_and_safety_car_rejections() -> None:
     # Invalid pre-pit timing (deleted lap)
     del_rows = _standard_stint_fixture()
     del_rows[2]["lap_deleted"] = True
-    _, rej_del, _ = extract_events_from_dataframe(pd.DataFrame(del_rows))
+    _, rej_del, _ = _extract(del_rows)
     assert rej_del.iloc[0]["rejection_reason"] == "invalid_pre_pit_timing:deleted_lap"
 
     # Wet weather compound
     wet_rows = _standard_stint_fixture()
     wet_rows[5]["tyre_compound"] = "INTERMEDIATE"
-    _, rej_wet, _ = extract_events_from_dataframe(pd.DataFrame(wet_rows))
+    _, rej_wet, _ = _extract(wet_rows)
     assert rej_wet.iloc[0]["rejection_reason"] == "wet_weather_compound"
 
     # Rainfall on out-lap
     rain_rows = _standard_stint_fixture()
     rain_rows[5]["rainfall"] = True
-    _, rej_rain, _ = extract_events_from_dataframe(pd.DataFrame(rain_rows))
+    _, rej_rain, _ = _extract(rain_rows)
     assert rej_rain.iloc[0]["rejection_reason"] == "wet_weather"
 
     # Safety car on pit-in lap
     sc_rows = _standard_stint_fixture()
     sc_rows[4]["track_status"] = "14"
-    _, rej_sc, _ = extract_events_from_dataframe(pd.DataFrame(sc_rows))
+    _, rej_sc, _ = _extract(sc_rows)
     assert rej_sc.iloc[0]["rejection_reason"] == "safety_car_or_vsc"
+
+
+def test_yellow_on_outlap_is_allowed_but_pre_pit_yellow_is_not() -> None:
+    outlap_yellow = _standard_stint_fixture()
+    outlap_yellow[5]["track_status"] = "12"
+    eligible, rejected, _ = _extract(outlap_yellow)
+    assert len(eligible) == 1 and len(rejected) == 0
+    assert bool(eligible.iloc[0]["pit_window_yellow"]) is True
+
+    pre_lap_2_yellow = _standard_stint_fixture()
+    pre_lap_2_yellow[1]["track_status"] = "12"
+    eligible, rejected, _ = _extract(pre_lap_2_yellow)
+    assert len(eligible) == 0 and len(rejected) == 1
+    assert rejected.iloc[0]["rejection_reason"] == "yellow_or_red_flag"
+
+    inlap_vsc = _standard_stint_fixture()
+    inlap_vsc[4]["track_status"] = "6"
+    eligible, rejected, _ = _extract(inlap_vsc)
+    assert len(eligible) == 0 and len(rejected) == 1
+    assert rejected.iloc[0]["rejection_reason"] == "safety_car_or_vsc"
 
 
 def test_future_incident_preserves_prediction_eligibility_without_bias() -> None:
     fut_sc = _standard_stint_fixture()
     fut_sc[7]["track_status"] = "4"  # Safety car on lap 21 (future_lap_2)
-    elig, rej, _ = extract_events_from_dataframe(pd.DataFrame(fut_sc))
+    elig, rej, _ = _extract(fut_sc)
     assert len(elig) == 1 and len(rej) == 0
     row = elig.iloc[0]
     assert bool(row["prediction_eligible"]) is True
@@ -239,7 +274,7 @@ def test_incorrect_stint_progression_rejected() -> None:
     bad_stint = _standard_stint_fixture()
     for r in bad_stint[5:]:
         r["stint_number"] = 3  # jumped from 1 -> 3
-    elig, rej, _ = extract_events_from_dataframe(pd.DataFrame(bad_stint))
+    elig, rej, _ = _extract(bad_stint)
     assert len(elig) == 0 and len(rej) == 1
     assert rej.iloc[0]["rejection_reason"] == "incorrect_stint_progression"
 
@@ -247,3 +282,36 @@ def test_incorrect_stint_progression_rejected() -> None:
 def test_holdout_2026_prohibited(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="2026"):
         process_season("2026", tmp_path, tmp_path)
+
+
+def test_race_context_excludes_an_event_whose_second_lap_finishes_later() -> None:
+    current = {
+        "event_id": "current",
+        "season": 2023,
+        "race_id": "2023_test_gp",
+        "prediction_session_time": 300.0,
+    }
+    prior = {
+        "event_id": "prior",
+        "season": 2023,
+        "race_id": "2023_test_gp",
+        "target_evaluable": True,
+        "target_pace_delta": -0.8,
+        "_future_lap_2_end_time": 299.0,
+    }
+    finishes_after_prediction = {
+        "event_id": "too_late",
+        "season": 2023,
+        "race_id": "2023_test_gp",
+        "target_evaluable": True,
+        "target_pace_delta": -1.2,
+        "_future_lap_2_end_time": 301.0,
+    }
+
+    count, median_delta = _race_context_values(
+        current,
+        [current, prior, finishes_after_prediction],
+    )
+
+    assert count == 1
+    assert median_delta == pytest.approx(-0.8)

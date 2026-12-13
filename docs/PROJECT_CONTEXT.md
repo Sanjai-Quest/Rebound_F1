@@ -49,3 +49,9 @@
 - **Python Environment:** Local `.venv` virtual environment
 - **Core Libraries:** `numpy`, `pandas`, `matplotlib`, `requests`, `jupyter`, `ipykernel`, `pytest`
 - **Version Control:** Git repository excluding `.venv/`, caches, raw/holdout/generated data, and credentials.
+
+## 7. Design decisions
+
+> D-001 (2026-12-12): The recurrent models (RNN/LSTM) will be trained on lap-level stint sequences (every clean racing lap, predicting the next lap), not only on the ~800 pit-stop events. The REBOUND pit-stop events remain the headline evaluation target: the sequence model's prediction for the two laps after the out-lap is scored against `target_pace_delta`. Reason: a 2023 probe showed a constant baseline reaches ~0.585 s leave-one-race-out MAE on 380 events, and the pre-pit 3-lap shape adds almost nothing, so an event-only LSTM has too little data and too little sequential signal.
+
+> D-002 (2026-12-13): Yellow flags on the pit-in or out-lap do not reject an event, because those laps are not part of the target calculation. Pre-pit and target-window laps must be fully green.

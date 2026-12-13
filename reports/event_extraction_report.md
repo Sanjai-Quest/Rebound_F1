@@ -3,7 +3,7 @@
 **Execution Date:** 2026-12-12  
 **Pipeline:** [extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/src/data/extract_events.py)  
 **Summary Manifest:** [event_extraction_summary.json](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/manifests/event_extraction_summary.json)  
-**Automated Tests:** [test_extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/tests/test_extract_events.py) (`18/18` total project tests passing via `pytest`)  
+**Automated Tests:** [test_extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/tests/test_extract_events.py) (`18/18` in the original Phase 05 baseline; the current full suite result is in Section 6)
 **Phase Note:** Phase 04 (`reports/data_quality.md`) was not executed prior to Phase 05, so `extract_events.py` ingests `data/interim/normalized_laps_<season>.csv` directly and performs all data-quality, track-status, timing-accuracy, and weather checks inline.
 
 ---
@@ -22,7 +22,9 @@
 
 ---
 
-## 2. Verified Counts for 2023 and 2024
+## 2. Phase 05 Baseline Counts for 2023 and 2024
+
+These are the original Phase 05 counts before the Phase 04R weather-alignment and Phase 04R.1 yellow-rule adjustments. Current regenerated counts are recorded in Section 6.
 
 | Metric | 2023 (Initial Training) | 2024 (Validation) | Combined (2023 + 2024) |
 | :--- | ---: | ---: | ---: |
@@ -95,9 +97,22 @@ Four representative events were cross-checked directly against `data/raw/{2023,2
 ## 5. Deliverables Checklist
 
 - [extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/src/data/extract_events.py)
-- [rebound_events_2023.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2023.csv) (`418` rows × `29` cols)
-- [rebound_events_2024.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2024.csv) (`481` rows × `29` cols)
-- [rebound_events_2025.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2025.csv) (`29` cols; reserved for backtesting)
-- [rejected_events.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rejected_events.csv) (`29` cols)
+- [rebound_events_2023.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2023.csv) (`433` rows × `36` cols)
+- [rebound_events_2024.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2024.csv) (`495` rows × `36` cols)
+- [rebound_events_2025.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2025.csv) (`36` cols; structurally regenerated, reserved for backtesting)
+- [rejected_events.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rejected_events.csv) (`36` cols)
 - [event_provenance.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/event_provenance.csv) (`20` cols; `0` duplicate `event_id`s)
 - [test_extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/tests/test_extract_events.py)
+
+---
+
+## 6. Phase 04R.1 Results
+
+The input feature `pit_window_yellow` is added before the future/target columns. Yellow-only code 2 on the pit-in or out-lap no longer rejects the event; yellow on a pre-pit lap and SC/VSC/red status anywhere in the five-lap window still reject it. Future-window evaluability rules are unchanged.
+
+| Season | Post-04R eligible / evaluable | Post-04R.1 eligible / evaluable | Newly eligible | Newly rejected |
+|---:|---:|---:|---:|---:|
+| 2023 | 419 / 380 | 433 / 391 | 14 | 0 |
+| 2024 | 482 / 455 | 495 / 467 | 13 | 0 |
+
+All 27 changes were rejected-to-eligible transitions, and no previously eligible event became rejected. The complete event ID list and yellow-lap position breakdown are recorded in [rule_audit.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/rule_audit.md). 2025 was regenerated structurally only; target statistics were not inspected or reported. The full pytest suite passed (`27 passed`).

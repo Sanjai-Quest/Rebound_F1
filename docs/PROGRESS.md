@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 05 — Pit-Stop Event Extraction and Target Construction (**Complete**)
+- **Current Phase:** Phase 04R.1 — Pit-Window Yellow Rule Adjustment (**Complete**)
 - **Next Phase:** Phase 06 — Feature Engineering (Pre-Cutoff Anti-Leakage Features) (Pending)
-- **Last Updated:** 2026-12-12
+- **Last Updated:** 2026-12-13
 
 ---
 
@@ -17,7 +17,9 @@
 | **Phase 02** | Selective raw data acquisition (`2023–2025` raw + `2026` holdout), SHA-256 manifest, atomic writes, and downloader tests | Complete | `896` valid files (`32.44 MiB`), `0` failures, `5/5` tests passing |
 | **Phase 03** | JSON parsing adapters, canonical schema normalization (`2023–2025` only), data dictionary, and normalization verification | Complete | `77,720` laps normalized (`0` dropped, `0` dups); `10/10` tests passing |
 | **Phase 04** | Standalone data quality & cleaning report | Skipped | Not executed separately; quality checks integrated inline in Phase 05 |
-| **Phase 05** | Pit-stop event extraction, eligibility vs. evaluability separation, target construction, provenance, and tests | Complete | `2023`: `380`/`418` evaluable; `2024`: `454`/`481` evaluable; `2025` reserved; `18/18` tests passing |
+| **Phase 05** | Pit-stop event extraction, eligibility vs. evaluability separation, target construction, provenance, and tests | Complete | Current regenerated tables: `2023` 391/433 evaluable; `2024` 467/495; `2025` structural only |
+| **Phase 04R** | Canonical lap-quality layer, extraction refactor, weather timing audit, and regression check | Complete | Clean flags unchanged; as-of weather explains event-count changes; `26/26` tests passing |
+| **Phase 04R.1** | Pit-window yellow rule audit and eligibility adjustment | Complete | `2023`: 433 eligible/391 evaluable (+14/+11); `2024`: 495/467 (+13/+12); 27 rejected-to-eligible, 0 eligible-to-rejected; `2025` structural only; 27/27 tests passing |
 
 ---
 
@@ -26,13 +28,39 @@
 ### Deliverables Produced & Verified
 
 - [extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/src/data/extract_events.py) — Chronological pit-stop/stint detector, verified tyre-change validator, pre-cutoff eligibility vs. post-cutoff target evaluability separation, `target_pace_delta` computation, and `2026` guard.
-- [rebound_events_2023.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2023.csv) (`418` prediction-eligible events, `380` target-evaluable, `962` candidates, `833` verified swaps, `544` pre-cutoff rejections).
-- [rebound_events_2024.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2024.csv) (`481` prediction-eligible events, `454` target-evaluable, `865` candidates, `775` verified swaps, `384` pre-cutoff rejections).
-- [rebound_events_2025.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2025.csv) — Structurally generated (`29` columns) and reserved for historical backtesting without inspecting outcomes.
+- [rebound_events_2023.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2023.csv) (`433` prediction-eligible events, `391` target-evaluable, `962` candidates, `833` verified swaps, `529` pre-cutoff rejections).
+- [rebound_events_2024.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2024.csv) (`495` prediction-eligible events, `467` target-evaluable, `865` candidates, `775` verified swaps, `370` pre-cutoff rejections).
+- [rebound_events_2025.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rebound_events_2025.csv) — Structurally generated (`36` columns) and reserved for historical backtesting without inspecting outcomes.
 - [rejected_events.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/rejected_events.csv) & [event_provenance.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/event_provenance.csv) — Full rejection reasons and per-lap provenance (`0` duplicate `event_id`s).
-- [event_extraction_report.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/event_extraction_report.md) & [test_extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/tests/test_extract_events.py) (`18/18` total project tests passing).
+- [event_extraction_report.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/event_extraction_report.md) & [test_extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/tests/test_extract_events.py) document extraction behavior and focused regressions.
 
 ---
+
+## Phase 04R Summary
+
+- [clean.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/src/data/clean.py) creates canonical lap tables without dropping rows, with first-failure reasons, independently counted rule failures, backward-as-of weather values, and strictly prior on-track gaps.
+- [canonical_laps_2023.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/canonical_laps_2023.csv), [canonical_laps_2024.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/canonical_laps_2024.csv), and [canonical_laps_2025.csv](file:///C:/Users/mitsu/Downloads/F!-Rebound/data/processed/canonical_laps_2025.csv) preserve all normalized lap rows. 2025 rainfall used session-relative weather time; no target statistics were reported.
+- [extract_events.py](file:///C:/Users/mitsu/Downloads/F!-Rebound/src/data/extract_events.py) consumes canonical flags and adds gap, old-stint, and time-bounded race-context features.
+- [data_quality_report.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/data_quality_report.md) and [rule_audit.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/rule_audit.md) document quality, weather-age, and rule-audit results. Weather-age medians are approximately `30` seconds for each historical season; all joins stayed within race.
+- [race_distance.json](file:///C:/Users/mitsu/Downloads/F!-Rebound/configs/race_distance.json) records 2023/2024 scheduled distances from session metadata. 2025 distances are unverified, so race-progress features are excluded.
+- The pre-refactor baseline is saved in `data/manifests/pre_04R_event_counts.json`.
+
+| Season | Stage | Candidates | Verified swaps | Eligible | Evaluable |
+|---|---|---:|---:|---:|---:|
+| 2023 | Pre-04R | 962 | 833 | 418 | 380 |
+| 2023 | Post-04R | 962 | 833 | 419 | 380 |
+| 2024 | Pre-04R | 865 | 775 | 481 | 454 |
+| 2024 | Post-04R | 865 | 775 | 482 | 455 |
+| 2023 | Post-04R.1 | 962 | 833 | 433 | 391 |
+| 2024 | Post-04R.1 | 865 | 775 | 495 | 467 |
+
+Status changes were limited to rainfall-as-of decisions and the requested first-failure priority:
+
+- `2023_belgian_grand_prix_LEC_pit_28_29` and `2024_british_grand_prix_PER_pit_47_48` changed from wet-weather rejection to eligible and evaluable after the as-of rainfall join.
+- `2023_monaco_grand_prix_NOR_pit_50_51` remains eligible but is no longer target-evaluable because the as-of rainfall marks a future target lap wet.
+- `2023_miami_grand_prix_NOR_pit_4_5` and `2024_las_vegas_grand_prix_ALO_pit_4_5` remain rejected; their first-failure reason changed to `lap_1` under the requested structural-first ordering.
+
+Phase 04R.1 additionally admits yellow-only events when code 2 occurs on the pit-in or out-lap; the full position breakdown and all 27 changed event IDs are in [rule_audit.md](file:///C:/Users/mitsu/Downloads/F!-Rebound/reports/rule_audit.md). No previously eligible event became rejected.
 
 ## Phase 03 Summary
 

@@ -38,17 +38,26 @@ Keep every row from the interim table. Add flags, never drop rows. Required adde
 | `has_sc_or_vsc` | status contains 4, 6 or 7 |
 | `has_yellow` | status contains 2 |
 | `has_red` | status contains 5 |
-| `rainfall_asof` | rainfall from the latest weather sample with session time <= this lap's `lap_end_time` (backward as-of join on the separate weather table, never the pre-joined lap weather) |
+| `rainfall_asof` | rainfall from the backward as-of weather join when reliable alignment exists; otherwise the season-level fallback described below |
+| `rainfall_source` | `"asof_weather"`, `"prejoined_lap"`, or `"unknown"`; missing rainfall must never be treated as dry |
 | `track_temp_asof`, `air_temp_asof`, `humidity_asof` | same as-of join |
 | `gap_ahead_on_track_s` | `lap_end_time` minus the latest `lap_end_time` of any other driver in the same race that is strictly earlier. This includes lapped cars on purpose: it measures who is physically in front at the line. Never use cars that cross later |
 | `is_clean_racing_lap` | lap time present and > 0, not deleted, `timing_is_accurate` true, not FastF1-generated, not a pit-in or pit-out lap, lap number > 1, status exactly "1", `rainfall_asof` not true, compound in SOFT/MEDIUM/HARD |
 | `clean_fail_reason` | first rule that failed, empty when clean |
 
-Verify the timestamp semantics of the weather table before joining (session-relative seconds vs UTC). If 2025 weather lacks a usable time reference (`weather_utc` is NaN there), check whether a session-relative time exists and use that. If no reliable as-of join is possible for a season, set the as-of columns to NaN, flag it in the report, and do not fall back to the pre-joined values.
+Verify the timestamp semantics of the weather table before joining (session-relative seconds vs UTC). If 2025 weather lacks a usable time reference (`weather_utc` is NaN there), check whether a session-relative time exists and use that.
+
+Rainfall handling:
+
+- If reliable session-relative alignment exists, use the separate weather table for `rainfall_asof` and set `rainfall_source` to `"asof_weather"` when a rainfall value is matched.
+- Only if no reliable alignment exists for a season, fall back to the pre-joined lap rainfall for that season and set `rainfall_source` to `"prejoined_lap"`. Report how many pre-joined weather samples occur after `lap_end_time`.
+- If neither source provides rainfall for a lap, set `rainfall_source` to `"unknown"`, set `is_clean_racing_lap=False`, and set `clean_fail_reason="rainfall_unknown"`. Missing rainfall must never be treated as dry.
+- If no reliable weather alignment exists, leave the non-rainfall as-of weather columns (`track_temp_asof`, `air_temp_asof`, `humidity_asof`) missing; do not substitute pre-joined values for them.
 
 Race length: do not take it from the maximum lap number in the data, because red-flag shortened races make that future information. Build `configs/race_distance.json` with the scheduled lap count per race from a verifiable source (session metadata in the raw files if present). If it cannot be verified, leave it out and say so.
 
 Write `reports/data_quality_report.md` with: rows in/out per season (must be equal), counts per `clean_fail_reason`, missing-value percentages per column per season, and number of clean racing laps per season.
+Also report `rainfall_source` counts per season.
 
 ## Task 2 — refactor `src/data/extract_events.py`
 
