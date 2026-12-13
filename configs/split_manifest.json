@@ -1,0 +1,968 @@
+{
+  "schema_version": 1,
+  "experiments": {
+    "exp1_dev": {
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2024": [
+          "2024_abu_dhabi_grand_prix",
+          "2024_australian_grand_prix",
+          "2024_austrian_grand_prix",
+          "2024_azerbaijan_grand_prix",
+          "2024_bahrain_grand_prix",
+          "2024_belgian_grand_prix",
+          "2024_british_grand_prix",
+          "2024_canadian_grand_prix",
+          "2024_chinese_grand_prix",
+          "2024_dutch_grand_prix",
+          "2024_emilia_romagna_grand_prix",
+          "2024_hungarian_grand_prix",
+          "2024_italian_grand_prix",
+          "2024_japanese_grand_prix",
+          "2024_las_vegas_grand_prix",
+          "2024_mexico_city_grand_prix",
+          "2024_miami_grand_prix",
+          "2024_monaco_grand_prix",
+          "2024_qatar_grand_prix",
+          "2024_sao_paulo_grand_prix",
+          "2024_saudi_arabian_grand_prix",
+          "2024_singapore_grand_prix",
+          "2024_spanish_grand_prix",
+          "2024_united_states_grand_prix"
+        ]
+      },
+      "purpose": "model development and selection"
+    },
+    "exp2_backtest": {
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ],
+        "2024": [
+          "2024_abu_dhabi_grand_prix",
+          "2024_australian_grand_prix",
+          "2024_austrian_grand_prix",
+          "2024_azerbaijan_grand_prix",
+          "2024_bahrain_grand_prix",
+          "2024_belgian_grand_prix",
+          "2024_british_grand_prix",
+          "2024_canadian_grand_prix",
+          "2024_chinese_grand_prix",
+          "2024_dutch_grand_prix",
+          "2024_emilia_romagna_grand_prix",
+          "2024_hungarian_grand_prix",
+          "2024_italian_grand_prix",
+          "2024_japanese_grand_prix",
+          "2024_las_vegas_grand_prix",
+          "2024_mexico_city_grand_prix",
+          "2024_miami_grand_prix",
+          "2024_monaco_grand_prix",
+          "2024_qatar_grand_prix",
+          "2024_sao_paulo_grand_prix",
+          "2024_saudi_arabian_grand_prix",
+          "2024_singapore_grand_prix",
+          "2024_spanish_grand_prix",
+          "2024_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2025": [
+          "2025_abu_dhabi_grand_prix",
+          "2025_australian_grand_prix",
+          "2025_austrian_grand_prix",
+          "2025_azerbaijan_grand_prix",
+          "2025_bahrain_grand_prix",
+          "2025_belgian_grand_prix",
+          "2025_british_grand_prix",
+          "2025_canadian_grand_prix",
+          "2025_chinese_grand_prix",
+          "2025_dutch_grand_prix",
+          "2025_emilia_romagna_grand_prix",
+          "2025_hungarian_grand_prix",
+          "2025_italian_grand_prix",
+          "2025_japanese_grand_prix",
+          "2025_las_vegas_grand_prix",
+          "2025_mexico_city_grand_prix",
+          "2025_miami_grand_prix",
+          "2025_monaco_grand_prix",
+          "2025_qatar_grand_prix",
+          "2025_sao_paulo_grand_prix",
+          "2025_saudi_arabian_grand_prix",
+          "2025_singapore_grand_prix",
+          "2025_spanish_grand_prix",
+          "2025_united_states_grand_prix"
+        ]
+      },
+      "purpose": "historical backtest, run once per frozen model"
+    },
+    "exp3_final": {
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ],
+        "2024": [
+          "2024_abu_dhabi_grand_prix",
+          "2024_australian_grand_prix",
+          "2024_austrian_grand_prix",
+          "2024_azerbaijan_grand_prix",
+          "2024_bahrain_grand_prix",
+          "2024_belgian_grand_prix",
+          "2024_british_grand_prix",
+          "2024_canadian_grand_prix",
+          "2024_chinese_grand_prix",
+          "2024_dutch_grand_prix",
+          "2024_emilia_romagna_grand_prix",
+          "2024_hungarian_grand_prix",
+          "2024_italian_grand_prix",
+          "2024_japanese_grand_prix",
+          "2024_las_vegas_grand_prix",
+          "2024_mexico_city_grand_prix",
+          "2024_miami_grand_prix",
+          "2024_monaco_grand_prix",
+          "2024_qatar_grand_prix",
+          "2024_sao_paulo_grand_prix",
+          "2024_saudi_arabian_grand_prix",
+          "2024_singapore_grand_prix",
+          "2024_spanish_grand_prix",
+          "2024_united_states_grand_prix"
+        ],
+        "2025": [
+          "2025_abu_dhabi_grand_prix",
+          "2025_australian_grand_prix",
+          "2025_austrian_grand_prix",
+          "2025_azerbaijan_grand_prix",
+          "2025_bahrain_grand_prix",
+          "2025_belgian_grand_prix",
+          "2025_british_grand_prix",
+          "2025_canadian_grand_prix",
+          "2025_chinese_grand_prix",
+          "2025_dutch_grand_prix",
+          "2025_emilia_romagna_grand_prix",
+          "2025_hungarian_grand_prix",
+          "2025_italian_grand_prix",
+          "2025_japanese_grand_prix",
+          "2025_las_vegas_grand_prix",
+          "2025_mexico_city_grand_prix",
+          "2025_miami_grand_prix",
+          "2025_monaco_grand_prix",
+          "2025_qatar_grand_prix",
+          "2025_sao_paulo_grand_prix",
+          "2025_saudi_arabian_grand_prix",
+          "2025_singapore_grand_prix",
+          "2025_spanish_grand_prix",
+          "2025_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2026": {
+          "race_ids": [],
+          "sealed": true,
+          "note": "Sealed: no 2026 race identifiers or data were loaded."
+        }
+      },
+      "purpose": "single final evaluation after all model decisions are frozen"
+    }
+  },
+  "cv_2023_by_race": [
+    {
+      "fold": "leave_out_2023_abu_dhabi_grand_prix",
+      "train": {
+        "2023": [
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_australian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_australian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_austrian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_austrian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_azerbaijan_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_azerbaijan_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_bahrain_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_bahrain_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_belgian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_belgian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_british_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_british_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_canadian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_canadian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_dutch_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_dutch_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_hungarian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_hungarian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_italian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_italian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_japanese_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_japanese_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_las_vegas_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_las_vegas_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_mexico_city_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_mexico_city_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_miami_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_miami_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_monaco_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_monaco_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_qatar_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_qatar_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_sao_paulo_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_sao_paulo_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_saudi_arabian_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_saudi_arabian_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_singapore_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_spanish_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_singapore_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_spanish_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_united_states_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_spanish_grand_prix"
+        ]
+      }
+    },
+    {
+      "fold": "leave_out_2023_united_states_grand_prix",
+      "train": {
+        "2023": [
+          "2023_abu_dhabi_grand_prix",
+          "2023_australian_grand_prix",
+          "2023_austrian_grand_prix",
+          "2023_azerbaijan_grand_prix",
+          "2023_bahrain_grand_prix",
+          "2023_belgian_grand_prix",
+          "2023_british_grand_prix",
+          "2023_canadian_grand_prix",
+          "2023_dutch_grand_prix",
+          "2023_hungarian_grand_prix",
+          "2023_italian_grand_prix",
+          "2023_japanese_grand_prix",
+          "2023_las_vegas_grand_prix",
+          "2023_mexico_city_grand_prix",
+          "2023_miami_grand_prix",
+          "2023_monaco_grand_prix",
+          "2023_qatar_grand_prix",
+          "2023_sao_paulo_grand_prix",
+          "2023_saudi_arabian_grand_prix",
+          "2023_singapore_grand_prix",
+          "2023_spanish_grand_prix"
+        ]
+      },
+      "evaluate": {
+        "2023": [
+          "2023_united_states_grand_prix"
+        ]
+      }
+    }
+  ],
+  "rules": [
+    "2024 results may be looked at many times during development.",
+    "exp2_backtest is scored once per frozen model version. If anything changes after seeing 2025 results, the change must be logged and 2025 no longer counts as unseen for that version.",
+    "exp3_final runs once. Nothing may be tuned on it.",
+    "Folds are grouped by race; laps, events and sequence samples from one race never cross a fold boundary.",
+    "The 2026 final split is represented as sealed and no 2026 race identifiers or data have been inspected."
+  ]
+}

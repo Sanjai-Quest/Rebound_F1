@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 07.1 — Sequence target-boundary amendment (**Complete**)
-- **Next Phase:** Phase 08 — Splits, Leakage Audit and Reproducible Pipeline (Pending)
+- **Current Phase:** Phase 08 — Splits, Leakage Audit and Reproducible Pipeline (**Complete**)
+- **Next Phase:** Phase 09 — Baselines (student-owned)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -16,13 +16,14 @@
 | **Phase 01** | Repository inspection, file discovery, schema comparison (2023–2025), sufficiency audit, and machine-readable inventory | Complete | Audited 4 repos (`2,643` inventory rows); 2026 payloads untouched |
 | **Phase 02** | Selective raw data acquisition (`2023–2025` raw + `2026` holdout), SHA-256 manifest, atomic writes, and downloader tests | Complete | `896` valid files (`32.44 MiB`), `0` failures, `5/5` tests passing |
 | **Phase 03** | JSON parsing adapters, canonical schema normalization (`2023–2025` only), data dictionary, and normalization verification | Complete | `77,720` laps normalized (`0` dropped, `0` dups); `10/10` tests passing |
-| **Phase 04** | Standalone data quality & cleaning report | Skipped | Not executed separately; quality checks integrated inline in Phase 05 |
+| **Phase 04** | Data quality & cleaning report | Complete (integrated) | Quality checks and reporting delivered through Phases 04R and 05 |
 | **Phase 05** | Pit-stop event extraction, eligibility vs. evaluability separation, target construction, provenance, and tests | Complete | Current regenerated tables: `2023` 391/433 evaluable; `2024` 467/495; `2025` structural only |
 | **Phase 04R** | Canonical lap-quality layer, extraction refactor, weather timing audit, and regression check | Complete | Clean flags unchanged; as-of weather explains event-count changes; `26/26` tests passing |
 | **Phase 04R.1** | Pit-window yellow rule audit and eligibility adjustment | Complete | `2023`: 433 eligible/391 evaluable (+14/+11); `2024`: 495/467 (+13/+12); 27 rejected-to-eligible, 0 eligible-to-rejected; `2025` structural only; 27/27 tests passing |
 | **Phase 06** | Exploratory Data Analysis (2023 event/lap views; 2024 structural comparison) | Complete | 391 evaluable 2023 events; 21 figures; executed notebook; 2024 target/time values excluded; full suite 31/31 |
 | **Phase 07** | Event features, clean-lap sequence windows, and leakage-safe rebound rollout inputs | Complete | 2023/2024 full feature outputs; 2025 structural outputs only; 2026 untouched; full suite 41/41 |
 | **Phase 07.1** | Allow verified pit jumps at the history-target boundary | Complete | D-003 separates history cutoff from context cutoff; first clean post-stop lap represented; full suite 42/42 |
+| **Phase 08** | Split manifests, loaders, leakage audit, and reproducible pipeline | Complete | Common evaluation sets, schema-driven loaders, 10/10 audit checks, and end-to-end rebuild verified |
 
 ---
 
@@ -45,7 +46,16 @@
 - Phase 07.1 records D-003 in [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md). A single verified pit jump is now allowed at any of the five gaps; history stays as-of its last lap, while a position-5 target context uses the verified out-lap available at target-lap start. Counts by jump position (0 through 5) are in the report; rebound_step=1 appears in 367, 456, and 384 windows for 2023, 2024, and 2025.
 - The target-evaluable events included in the rollout sets number 349 of 391 in 2023 and 441 of 467 in 2024. The full pytest suite passes: `42 passed`.
 - [test_features.py](../tests/test_features.py) covers the position-5 future-perturbation case, verified pit jumps, SC/deleted-lap/two-stop gaps, hand-computed event features, prior-season circuit context, schema shapes/names, and the 2026 path guard.
-- Phase 07.1 is ready to commit with the requested Phase 07 commit message. No 2025 target values or distributions were reported; 2026 was not opened.
+- Phase 07.1 was committed as `fbf2d33` (`Phase 07: event features, sequence windows, rollout set`). No 2025 target values or distributions were reported; 2026 was not opened.
+
+## Phase 08 Summary
+
+- [split_manifest.json](../configs/split_manifest.json) fixes the 2023→2024 development split, the frozen 2025 backtest, the sealed 2026 final split, and 22 race-held-out 2023 CV folds. No 2026 race identifiers were loaded.
+- [common_eval_events_2023.csv](../data/manifests/common_eval_events_2023.csv), [common_eval_events_2024.csv](../data/manifests/common_eval_events_2024.csv), and [common_eval_events_2025.csv](../data/manifests/common_eval_events_2025.csv) define the shared evaluable-and-rollout-included populations. Counts with/without mandated stint-limit races are 349/324, 441/441, and 375/354 respectively; 2025 is structural availability only.
+- [loaders.py](../src/data/loaders.py) supplies `load_event_features`, `load_seq_windows`, `load_rollout`, and `get_split`. Feature columns follow `feature_schema.json`; target columns are not returned in event X, and 2026 requires explicit authorization.
+- [audit.py](../src/validation/audit.py) reports 10/10 checks passing, including split disjointness, feature order, sequence and rollout timing, prior-context boundaries, holdout guards, and SHA-256 integrity for downloaded 2023–2025 raw files. Explicitly unavailable raw-manifest entries were skipped; no raw files were written.
+- [run_pipeline.py](../run_pipeline.py) rebuilds the development seasons in ordered stages. The download stage verifies existing checksums only; it performs no network downloads. The complete run took 1.066 s for checksum verification, 26.144 s for normalization, 334.677 s for cleaning, 19.763 s for extraction, 66.098 s for features/manifests, and 15.575 s for audit.
+- [final_data_report.md](../reports/final_data_report.md) records final structural counts, decisions, limitations, rebuild hashes, and the student handover. The full pytest suite passes: `52 passed`.
 
 ---
 

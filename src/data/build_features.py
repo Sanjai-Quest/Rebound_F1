@@ -932,6 +932,7 @@ def _missing_rates(frame: pd.DataFrame, columns: Iterable[str]) -> dict[str, flo
 
 
 def _write_report(
+    seasons: tuple[str, ...],
     output_rows: dict[str, dict[str, int]],
     missing: dict[str, dict[str, dict[str, float]]],
     seq_stats: dict[str, dict[str, Any]],
@@ -947,7 +948,7 @@ def _write_report(
         "| Season | Event features | Sequence windows | Rollout included | Rollout index events |",
         "|---:|---:|---:|---:|---:|",
     ]
-    for season in SEASONS:
+    for season in seasons:
         counts = output_rows[season]
         lines.append(
             f"| {season} | {counts['events']} | {counts['sequences']} | "
@@ -960,7 +961,7 @@ def _write_report(
             "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
-    for season in SEASONS:
+    for season in seasons:
         stats = seq_stats[season]
         lines.append(
             f"| {season} | {stats['samples']} | {stats['crosses_pit_share']:.4f} | "
@@ -980,7 +981,9 @@ def _write_report(
             "|---:|---:|---:|---:|---:|",
         ]
     )
-    for season in ("2023", "2024"):
+    for season in seasons:
+        if season not in ("2023", "2024"):
+            continue
         counts = rollout_coverage[season]
         lines.append(
             f"| {season} | {counts['eligible']} | {counts['evaluable']} | "
@@ -997,14 +1000,14 @@ def _write_report(
             "",
         ]
     )
-    for season in SEASONS:
+    for season in seasons:
         lines.extend([f"### {season}", "", "| Dataset / feature | Missing (%) |", "|---|---:|"])
         for dataset, rates in missing[season].items():
             lines.extend(f"| {dataset}.{feature} | {rate:.4f} |" for feature, rate in rates.items())
         lines.append("")
 
     whole_season_nan: list[str] = []
-    for season in SEASONS:
+    for season in seasons:
         for dataset, rates in missing[season].items():
             whole_season_nan.extend(
                 f"`{dataset}.{name}` in {season}"
@@ -1020,7 +1023,7 @@ def _write_report(
     lines.extend(
         [
             "",
-            "`circuit_prior_n` and `circuit_prior_median_delta` are wholly unavailable in 2023 because the previous-season (2022) event table is outside the project data.",
+            *(["`circuit_prior_n` and `circuit_prior_median_delta` are wholly unavailable in 2023 because the previous-season (2022) event table is outside the project data."] if "2023" in seasons else []),
             "",
             "## How to load the arrays",
             "",
@@ -1052,34 +1055,49 @@ def _write_report(
 def build_all(
     processed_dir: Path = PROCESSED_DIR,
     config_dir: Path = CONFIG_DIR,
+    seasons: Iterable[str] = SEASONS,
 ) -> None:
     """Build all Phase 07 deliverables for 2023–2025 and no holdout inputs."""
     if "2026" in str(processed_dir) or "holdout" in str(processed_dir).lower():
         raise ValueError("Phase 07 must not write to or read from the 2026 holdout.")
+    selected_seasons = tuple(dict.fromkeys(str(season) for season in seasons))
+    if not selected_seasons or any(season not in SEASONS for season in selected_seasons):
+        raise ValueError(f"Phase 07 supports only seasons {SEASONS}; got {selected_seasons}.")
     processed_dir = processed_dir.resolve()
     config_dir = config_dir.resolve()
     config_dir.mkdir(parents=True, exist_ok=True)
     processed_dir.mkdir(parents=True, exist_ok=True)
 
+    input_seasons = set(selected_seasons)
+    for season in selected_seasons:
+        previous = str(int(season) - 1)
+        if previous in SEASONS:
+            input_seasons.add(previous)
     canonical: dict[str, pd.DataFrame] = {}
     events: dict[str, pd.DataFrame] = {}
     for season in SEASONS:
+        if season not in input_seasons:
+            continue
         canonical[season] = _read_csv(processed_dir / f"canonical_laps_{season}.csv")
         events[season] = _read_csv(processed_dir / f"rebound_events_{season}.csv")
 
     flags = {
         season: _race_flags_for_laps(canonical[season])
-        for season in SEASONS
+        for season in selected_seasons
     }
-    (config_dir / "race_flags.json").write_text(
+    race_flags_path = config_dir / "race_flags.json"
+    existing_races = {}
+    if race_flags_path.exists():
+        existing_flags = json.loads(race_flags_path.read_text(encoding="utf-8"))
+        existing_races = existing_flags.get("races", {})
+    merged_races = dict(existing_races)
+    for season in selected_seasons:
+        merged_races.update(flags[season]["races"])
+    race_flags_path.write_text(
         json.dumps(
             {
                 "source": "student-supplied, from the race-weekend tyre regulations",
-                "races": {
-                    race_id: entry
-                    for season in SEASONS
-                    for race_id, entry in flags[season]["races"].items()
-                },
+                "races": merged_races,
             },
             indent=2,
             sort_keys=True,
@@ -1093,7 +1111,7 @@ def build_all(
     seq_stats: dict[str, dict[str, Any]] = {}
     rollout_coverage: dict[str, dict[str, int]] = {}
 
-    for season in SEASONS:
+    for season in selected_seasons:
         prior_events = events.get(str(int(season) - 1))
         prior_laps = canonical.get(str(int(season) - 1))
         priors = build_circuit_priors(season, prior_events, prior_laps)
@@ -1101,7 +1119,7 @@ def build_all(
             events[season],
             canonical[season],
             season,
-            flags[season]["races"],
+            merged_races,
             priors,
         )
         event_path = processed_dir / f"rebound_features_{season}.csv"
@@ -1189,16 +1207,17 @@ def build_all(
         json.dumps(feature_schema_document(), indent=2, sort_keys=False) + "\n",
         encoding="utf-8",
     )
-    _write_report(output_rows, missing, seq_stats, rollout_coverage)
+    _write_report(selected_seasons, output_rows, missing, seq_stats, rollout_coverage)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build REBOUND Phase 07 feature datasets.")
     parser.add_argument("--processed-dir", type=Path, default=PROCESSED_DIR)
     parser.add_argument("--config-dir", type=Path, default=CONFIG_DIR)
+    parser.add_argument("--seasons", nargs="+", default=list(SEASONS))
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    build_all(args.processed_dir, args.config_dir)
+    build_all(args.processed_dir, args.config_dir, args.seasons)
