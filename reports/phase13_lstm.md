@@ -35,38 +35,8 @@ E1_event_ridge    100  0.588079 0.171265           NaN           NaN            
 Final chosen variant V4, retrained without 2023 Qatar: 0.7066 s MAE on 2024.
 This is the meaningful 2024 no-mandated setting for sequence models.
 
-## LSTM gradient maxima
-
-| Tensor | Before fix | After fix |
-|---|---:|---:|
-| Wx_i | 2.340880e-08 | 1.786915e-09 |
-| Wh_i | 6.038464e-09 | 1.537232e-09 |
-| b_i | 2.382823e-07 | 9.903754e-08 |
-| Wx_f | 3.160424e-08 | 2.735150e-09 |
-| Wh_f | 2.226226e-08 | 8.993111e-10 |
-| b_f | 1.175646e-06 | 5.566764e-08 |
-| Wx_g | 7.438278e-09 | 8.476612e-10 |
-| Wh_g | 5.496181e-08 | 2.351307e-09 |
-| b_g | 1.806989e-07 | 7.245215e-09 |
-| Wx_o | 1.008035e-06 | 2.056446e-08 |
-| Wh_o | 1.084747e-08 | 4.963267e-10 |
-| b_o | 7.367022e-08 | 4.839657e-08 |
-| Wo | 3.140986e-09 | 8.302984e-11 |
-| bo | 2.686357e-09 | 2.145413e-10 |
-
-## Old vs new Phase 13 numbers
-
-| Model | 773b504 MAE | Phase 13.1 MAE | Change |
-|---|---:|---:|---:|
-| RNN V0 | 0.8022 s | 0.8022 s | unchanged |
-| RNN V4 | 0.6831 s | 0.6831 s | unchanged |
-| LSTM V0 | 0.7968 s | 0.8086 s | changed after corrected training |
-| LSTM V4 | 0.7498 s | 0.7476 s | changed after corrected training |
-| Event E1 ridge | 0.5881 s | 0.5881 s | unchanged |
-| Event E2 LSTM | unavailable | 0.6216 s | added |
-
 ## Runtimes
 
-- RNN variants: 44.46 s
-- LSTM: 564.83 s
-- Total: 649.39 s
+- RNN variants: 149.69 s
+- LSTM: 1243.86 s
+- Total: 1453.84 s

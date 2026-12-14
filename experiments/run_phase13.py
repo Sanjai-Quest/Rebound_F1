@@ -230,6 +230,18 @@ def load_event_features_for_rollout(season):
     return X, y, meta
 
 
+def _assign_event_predictions(frame, event_ids, predictions, column):
+    event_keys = pd.Series(event_ids, dtype=str).reset_index(drop=True)
+    values = np.asarray(predictions, dtype=float).reshape(-1)
+    if len(event_keys) != len(values) or event_keys.duplicated().any():
+        raise ValueError(f"{column} predictions do not have unique aligned event IDs.")
+    by_event = pd.Series(values, index=event_keys)
+    aligned = frame["event_id"].astype(str).map(by_event)
+    if aligned.isna().any():
+        raise ValueError(f"{column} predictions are missing one or more output events.")
+    frame[column] = aligned.to_numpy(dtype=float)
+
+
 def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     FIGURES.mkdir(parents=True, exist_ok=True)
@@ -579,16 +591,39 @@ def main():
     no_mandate_mae = mae(y24_events, no_mandate_pred24)
 
     phase13 = phase12.copy()
-    for name, pred in list(variant_predictions.items())[-1:].copy():
-        pass
     chosen_pred = variant_predictions[chosen_variant]
     if "lstm_v0" in lstm_predictions:
-        phase13["lstm_v0"] = lstm_predictions["lstm_v0"]
+        _assign_event_predictions(
+            phase13,
+            ridx["event_id"],
+            lstm_predictions["lstm_v0"],
+            "lstm_v0",
+        )
     if f"lstm_{chosen_variant.lower()}" in lstm_predictions:
-        phase13[f"lstm_{chosen_variant.lower()}"] = lstm_predictions[f"lstm_{chosen_variant.lower()}"]
-    phase13["rnn_variant"] = chosen_pred
-    phase13["event_sequence_ridge"] = event_pred
-    phase13["event_sequence_lstm"] = event_lstm_pred
+        _assign_event_predictions(
+            phase13,
+            ridx["event_id"],
+            lstm_predictions[f"lstm_{chosen_variant.lower()}"],
+            f"lstm_{chosen_variant.lower()}",
+        )
+    _assign_event_predictions(
+        phase13,
+        ridx["event_id"],
+        chosen_pred,
+        "rnn_variant",
+    )
+    _assign_event_predictions(
+        phase13,
+        ridx24["event_id"],
+        event_pred,
+        "event_sequence_ridge",
+    )
+    _assign_event_predictions(
+        phase13,
+        ridx24["event_id"],
+        event_lstm_pred,
+        "event_sequence_lstm",
+    )
     phase13.to_csv(RESULTS / "phase13_predictions_setupB.csv", index=False)
 
     lines = [

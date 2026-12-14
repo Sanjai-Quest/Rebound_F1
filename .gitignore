@@ -57,6 +57,13 @@ credentials.json
 *.crt
 *.p12
 
+# Saved model weights are rebuilt by scripts; track only their metadata.
+models/
+!models/
+models/**
+!models/**/
+!models/**/config.json
+
 # Editor, IDE, and OS files
 .vscode/
 .idea/

@@ -277,12 +277,63 @@ def build_circuit_priors(
     return priors
 
 
+def recompute_event_pace_features(
+    event: dict[str, Any],
+    old_clean_laps: list[dict[str, Any]] | None,
+    out_lap_time: float | None,
+) -> dict[str, float]:
+    previous = [_number(event.get(f"previous_lap_{index}")) for index in (1, 2, 3)]
+    previous_valid = [value for value in previous if value is not None]
+    has_previous_mean = (
+        len(previous_valid) == 3 and all(value > 0 for value in previous_valid)
+    )
+    previous_mean = float(np.mean(previous_valid)) if has_previous_mean else np.nan
+    previous_std = (
+        float(np.std(previous_valid, ddof=1)) if len(previous_valid) == 3 else np.nan
+    )
+    previous_slope = (
+        previous[2] - previous[0]
+        if previous[0] is not None and previous[2] is not None
+        else np.nan
+    )
+    if old_clean_laps is None:
+        stint_best = _number(event.get("stint_best_clean_lap"))
+    else:
+        clean_times = [
+            value
+            for lap in old_clean_laps
+            if (value := _number(lap.get("lap_time_seconds"))) is not None
+        ]
+        stint_best = min(clean_times) if clean_times else None
+    if stint_best is None:
+        stint_best = np.nan
+    stint_loss = (
+        previous_mean - stint_best
+        if np.isfinite(previous_mean) and np.isfinite(stint_best)
+        else np.nan
+    )
+    out_vs_previous = (
+        out_lap_time - previous_mean
+        if out_lap_time is not None and np.isfinite(previous_mean)
+        else np.nan
+    )
+    return {
+        "previous_mean_pace": previous_mean,
+        "previous_std": previous_std,
+        "previous_slope": previous_slope,
+        "stint_best_clean_lap": stint_best,
+        "stint_loss_s": stint_loss,
+        "out_lap_vs_prev_mean_s": out_vs_previous,
+    }
+
+
 def build_event_features(
     events: pd.DataFrame,
     laps: pd.DataFrame,
     season: str,
     race_flags: dict[str, Any],
     circuit_priors: dict[str, tuple[int, float]] | None = None,
+    recompute_pace_from_laps: bool = False,
 ) -> pd.DataFrame:
     """Build ordered event rows, deriving every feature from at-or-before-cutoff data."""
     rows_by_lap = _rows_by_lap(laps)
@@ -319,29 +370,18 @@ def build_event_features(
         old_clean.sort(key=lambda row: _integer(row.get("lap_number")) or 0)
         old_slope = _lap_time_slope(old_clean)
 
-        previous = [
-            _number(event.get(f"previous_lap_{i}")) for i in (1, 2, 3)
-        ]
-        previous_valid = [value for value in previous if value is not None]
-        previous_std = (
-            float(np.std(previous_valid, ddof=1)) if len(previous_valid) == 3 else np.nan
-        )
-        previous_slope = (
-            previous[2] - previous[0]
-            if previous[0] is not None and previous[2] is not None
-            else np.nan
-        )
-
         pin_time = _number(in_row.get("pit_in_time")) if in_row else None
         pout_time = _number(out_row.get("pit_out_time")) if out_row else None
         pit_lane_time = pout_time - pin_time if pin_time is not None and pout_time is not None else np.nan
         out_lap_time = _number(out_row.get("lap_time_seconds")) if out_row else None
-        previous_mean = _number(event.get("previous_mean_pace"))
-        out_vs_previous = (
-            out_lap_time - previous_mean
-            if out_lap_time is not None and previous_mean is not None
-            else np.nan
+        pace_features = recompute_event_pace_features(
+            event,
+            old_clean if recompute_pace_from_laps else None,
+            out_lap_time,
         )
+        previous = [
+            _number(event.get(f"previous_lap_{i}")) for i in (1, 2, 3)
+        ]
         compound_old = _compound(event.get("old_compound"))
         compound_new = _compound(event.get("new_compound"))
         circuit = str(out_row.get("circuit_id", "")) if out_row else ""
@@ -389,16 +429,16 @@ def build_event_features(
             "previous_lap_1": previous[0],
             "previous_lap_2": previous[1],
             "previous_lap_3": previous[2],
-            "previous_mean_pace": previous_mean,
-            "previous_std": previous_std,
-            "previous_slope": previous_slope,
+            "previous_mean_pace": pace_features["previous_mean_pace"],
+            "previous_std": pace_features["previous_std"],
+            "previous_slope": pace_features["previous_slope"],
             "old_stint_clean_laps": _integer(event.get("old_stint_clean_laps")),
-            "stint_best_clean_lap": _number(event.get("stint_best_clean_lap")),
-            "stint_loss_s": _number(event.get("stint_loss_s")),
+            "stint_best_clean_lap": pace_features["stint_best_clean_lap"],
+            "stint_loss_s": pace_features["stint_loss_s"],
             "old_stint_deg_slope_s_per_lap": old_slope,
             "pit_lane_time_s": pit_lane_time,
             "out_lap_time_s": out_lap_time,
-            "out_lap_vs_prev_mean_s": out_vs_previous,
+            "out_lap_vs_prev_mean_s": pace_features["out_lap_vs_prev_mean_s"],
             "pit_window_yellow": _boolean(event.get("pit_window_yellow")),
             "pit_in_lap": pit_in,
             "position_at_outlap": _integer(out_row.get("position")) if out_row else None,

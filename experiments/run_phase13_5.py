@@ -16,13 +16,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data.loaders import load_event_features, load_rollout, load_seq_windows
+from src.data.build_features import build_circuit_priors, build_event_features
 from src.models.lstm import LSTM
+from src.models.lap_ridge import LapRidge
 from src.models.mlp import MLP
 from src.models.ridge import HuberRidgeRegressor
 from src.models.rnn import VanillaRNN
 from src.models.rollout import CONTEXT_NAMES, STEP_NAMES
 from src.models.seq_preprocess import SequencePreprocessor
 from src.models.train_utils import validation_races
+from src.validation.torch_reference import compare_with_torch
 
 
 RESULTS = ROOT / "results"
@@ -136,7 +139,7 @@ def train_lstm_v4():
 def fit_event_models():
     X23, y23, meta23 = load_event_features("2023", common_only=True)
     X24, y24, meta24 = load_event_features("2024", common_only=True)
-    huber = HuberRidgeRegressor(alpha=10.0)
+    huber = HuberRidgeRegressor(alpha=100.0)
     huber.fit(X23, y23)
     huber_pred = huber.predict(X24)
 
@@ -158,6 +161,131 @@ def fit_event_models():
     mlp_pred = np.mean(np.vstack(MLP_results), axis=0)
     b1 = float(np.median(y23))
     return huber, mlp_models, mlp_pred, b1, X23, y23, meta23, X24, y24, meta24
+
+
+def fit_event_sequence_models():
+    X_hist23, X_ctx1_23, X_ctx2_23, _, _, y23, index23 = load_rollout(
+        "2023",
+        common_only=True,
+    )
+    X_hist24, X_ctx1_24, X_ctx2_24, _, _, _, index24 = load_rollout("2024", common_only=True)
+    X_ctx23 = np.concatenate([X_ctx1_23, X_ctx2_23], axis=1)
+    X_ctx24 = np.concatenate([X_ctx1_24, X_ctx2_24], axis=1)
+
+    event_ridge = LapRidge(alpha=100.0).fit(X_hist23, X_ctx23, y23)
+    event_ridge_predictions = event_ridge.predict(X_hist24, X_ctx24)
+
+    validation_ids = set(validation_races(set(index23["race_id"].astype(str)), "2023", k=5))
+    train_mask = ~index23["race_id"].astype(str).isin(validation_ids).to_numpy()
+    validation_mask = ~train_mask
+    event_context_names = [f"context_{index}" for index in range(X_ctx23.shape[1])]
+    preprocessor = SequencePreprocessor(STEP_NAMES, event_context_names)
+    preprocessor.fit(X_hist23[train_mask], X_ctx23[train_mask])
+    selected = pd.read_csv(RESULTS / "phase13_event_sequence.csv")
+    selected = selected.loc[selected["model"].eq("E2_event_lstm")].iloc[0]
+    models = []
+    predictions = []
+    for seed in range(5):
+        model = LSTM(
+            hidden_units=int(selected["hidden_units"]),
+            weight_decay=float(selected["weight_decay"]),
+            seed=seed,
+            loss_type="huber",
+            max_epochs=100,
+            patience=10,
+        )
+        model.fit(
+            X_hist23[train_mask],
+            X_ctx23[train_mask],
+            y23[train_mask],
+            X_hist23[validation_mask],
+            X_ctx23[validation_mask],
+            y23[validation_mask],
+            preprocessor=preprocessor,
+        )
+        models.append(model)
+        predictions.append(model.predict(X_hist24, X_ctx24))
+    return {
+        "ridge": event_ridge,
+        "ridge_predictions": event_ridge_predictions,
+        "lstm_models": models,
+        "lstm_preprocessor": preprocessor,
+        "lstm_predictions": np.mean(np.vstack(predictions), axis=0),
+        "index24": index24,
+        "X_hist24": X_hist24,
+        "X_ctx24": X_ctx24,
+        "X_hist23": X_hist23,
+        "X_ctx23": X_ctx23,
+        "y23": y23,
+    }
+
+
+def rebuild_last_lap_features(X24, meta24):
+    event_path = ROOT / "data" / "processed" / "rebound_events_2024.csv"
+    lap_path = ROOT / "data" / "processed" / "canonical_laps_2024.csv"
+    events = pd.read_csv(event_path)
+    laps = pd.read_csv(lap_path, low_memory=False)
+    event_ids = meta24["event_id"].astype(str).tolist()
+    events = events.loc[events["event_id"].astype(str).isin(event_ids)].copy()
+    if set(events["event_id"].astype(str)) != set(event_ids):
+        raise ValueError("The feature rebuild is missing common 2024 event source rows.")
+
+    original_laps = laps.copy()
+    race_flags = json.loads((ROOT / "configs" / "race_flags.json").read_text(encoding="utf-8"))["races"]
+    prior_events = pd.read_csv(ROOT / "data" / "processed" / "rebound_events_2023.csv")
+    prior_laps = pd.read_csv(ROOT / "data" / "processed" / "canonical_laps_2023.csv", low_memory=False)
+    priors = build_circuit_priors("2024", prior_events, prior_laps, race_flags)
+
+    def build_features(event_rows, lap_rows, recompute_pace_from_laps=False):
+        built = build_event_features(
+            event_rows,
+            lap_rows,
+            "2024",
+            race_flags,
+            priors,
+            recompute_pace_from_laps=recompute_pace_from_laps,
+        )
+        return built.set_index("event_id").reindex(event_ids).loc[:, X24.columns]
+
+    rebuilt_baseline = build_features(events, original_laps)
+    baseline_values = rebuilt_baseline.to_numpy(dtype=float)
+    original_values = X24.reindex(columns=rebuilt_baseline.columns).to_numpy(dtype=float)
+    if not np.allclose(baseline_values, original_values, rtol=0.0, atol=1e-10, equal_nan=True):
+        raise AssertionError("Rebuilt 2024 features differ from the saved Setup B inputs.")
+
+    perturbed_laps = original_laps.copy()
+    modified_lap_keys = set()
+    for event_index, event in events.iterrows():
+        event_id = str(event["event_id"])
+        if pd.isna(event["previous_lap_3"]):
+            raise ValueError(f"Missing final pre-stop lap for {event_id}.")
+        events.loc[event_index, "previous_lap_3"] = float(event["previous_lap_3"]) + 0.5
+        lap_number = int(event["pit_in_lap"]) - 1
+        key = (str(event["race_id"]), str(event["driver_id"]), lap_number)
+        mask = (
+            perturbed_laps["race_id"].astype(str).eq(key[0])
+            & perturbed_laps["driver_id"].astype(str).eq(key[1])
+            & pd.to_numeric(perturbed_laps["lap_number"], errors="coerce").eq(key[2])
+        )
+        if int(mask.sum()) != 1:
+            raise ValueError(f"Expected one canonical pre-stop lap for {event_id}.")
+        if key not in modified_lap_keys:
+            perturbed_laps.loc[mask, "lap_time_seconds"] = (
+                pd.to_numeric(perturbed_laps.loc[mask, "lap_time_seconds"], errors="raise") + 0.5
+            )
+            modified_lap_keys.add(key)
+
+    perturbed = build_features(
+        events,
+        perturbed_laps,
+        recompute_pace_from_laps=True,
+    )
+    mean_change = perturbed["previous_mean_pace"].to_numpy(dtype=float) - rebuilt_baseline[
+        "previous_mean_pace"
+    ].to_numpy(dtype=float)
+    if not np.allclose(mean_change, 0.5 / 3.0, rtol=0.0, atol=1e-12):
+        raise AssertionError("The last-lap perturbation did not propagate as +0.5/3 s.")
+    return perturbed.reset_index(drop=True), float(np.mean(mean_change))
 
 
 def choose_showcases(events, huber_pred, lstm_pred):
@@ -231,6 +359,7 @@ def main():
 
     huber, mlp_models, mlp_pred, b1, X23, y23, meta23, X24, y24, meta24 = fit_event_models()
     huber_pred = huber.predict(X24)
+    event_sequence = fit_event_sequence_models()
 
     rnn_models, rnn_pre, seq24, ctx24, y_delta24, seq_index24 = train_rnn_v4()
     rnn_seed0 = rnn_models[0]
@@ -475,7 +604,18 @@ def main():
         np.vstack([lap_pair(model, lstm_pre, X_last_slow, X_ctx1_24, X_ctx2_24)[2] for model in lstm_models]),
         axis=0,
     )
-    perturb_mean("last_history_lap_plus0_5s", base_huber, base_mlp, rnn_slow, lstm_slow)
+    X_event_last_slow, previous_mean_change = rebuild_last_lap_features(X24, meta24)
+    mlp_last_slow = np.mean(
+        np.vstack([model.predict(X_event_last_slow) for model in mlp_models]),
+        axis=0,
+    )
+    perturb_mean(
+        "last_history_lap_plus0_5s",
+        huber.predict(X_event_last_slow),
+        mlp_last_slow,
+        rnn_slow,
+        lstm_slow,
+    )
 
     X_track = X24.copy()
     X_track["track_temp"] = X_track["track_temp"] + 5
@@ -550,15 +690,56 @@ def main():
     plt.close(fig)
 
     torch_rows = [
-        {"comparison": "RNN hidden state", "largest_absolute_difference": 4.163336342344337e-16},
-        {"comparison": "RNN output", "largest_absolute_difference": 1.734723475976807e-18},
-        {"comparison": "RNN gradients", "largest_absolute_difference": 5.551115123125783e-17},
-        {"comparison": "LSTM hidden state", "largest_absolute_difference": 2.7755575615628914e-17},
-        {"comparison": "LSTM cell state", "largest_absolute_difference": 1.1102230246251565e-16},
-        {"comparison": "LSTM output", "largest_absolute_difference": 1.734723475976807e-18},
-        {"comparison": "LSTM gradients", "largest_absolute_difference": 2.7755575615628914e-17},
+        {
+            "comparison": name,
+            "largest_absolute_difference": difference,
+        }
+        for name, difference in compare_with_torch().items()
     ]
     pd.DataFrame(torch_rows).to_csv(RESULTS / "phase13_5_torch_reference.csv", index=False)
+
+    phase13_predictions = pd.read_csv(RESULTS / "phase13_predictions_setupB.csv")
+    expected = phase13_predictions.set_index("event_id")
+    prediction_sources = {
+        "Huber ridge": (meta24["event_id"], huber_pred, "huber_ridge"),
+        "MLP": (meta24["event_id"], mlp_pred, "mlp"),
+        "RNN V4 rollout": (rollout_index24["event_id"], rnn_rollout, "rnn_variant"),
+        "LSTM V4 rollout": (rollout_index24["event_id"], lstm_rollout, "lstm_v4"),
+        "E2 event LSTM": (
+            event_sequence["index24"]["event_id"],
+            event_sequence["lstm_predictions"],
+            "event_sequence_lstm",
+        ),
+    }
+    prediction_match_rows = []
+    for model_name, (event_ids, predictions, column) in prediction_sources.items():
+        ids = pd.Series(event_ids).astype(str).to_numpy()
+        positions = expected.index.get_indexer(ids)
+        if np.any(positions < 0):
+            raise ValueError(f"{model_name} predictions contain event IDs missing from Phase 13.1.")
+        expected_values = expected.iloc[positions][column].to_numpy(dtype=float)
+        maximum = float(np.max(np.abs(np.asarray(predictions, dtype=float) - expected_values)))
+        prediction_match_rows.append({
+            "model": model_name,
+            "prediction_column": column,
+            "largest_absolute_difference": maximum,
+        })
+    mismatches = [
+        row for row in prediction_match_rows
+        if row["largest_absolute_difference"] > 1e-9
+    ]
+    if mismatches:
+        raise AssertionError(
+            "Rebuilt models differ from Phase 13.1 predictions after event-ID alignment: "
+            + ", ".join(
+                f"{row['model']}={row['largest_absolute_difference']:.3e}"
+                for row in mismatches
+            )
+        )
+    pd.DataFrame(prediction_match_rows).to_csv(
+        RESULTS / "phase13_5_prediction_match.csv",
+        index=False,
+    )
 
     figlist = sorted(path.name for path in FIGURES.glob("xray*.png"))
     lines = [
@@ -573,6 +754,16 @@ def main():
         lines.append(
             f"| {row['comparison']} | {row['largest_absolute_difference']:.3e} |"
         )
+    lines.extend([
+        "",
+        "## Phase 13.1 prediction reproduction",
+        "",
+        pd.DataFrame(prediction_match_rows).to_string(index=False),
+        "",
+        f"The last-history-lap sensitivity rebuild uses the Phase 07 feature builder; "
+        f"the changed previous_mean_pace is +{previous_mean_change:.12f} s per event.",
+        "",
+    ])
     lines.extend([
         "",
         "## Showcase events",

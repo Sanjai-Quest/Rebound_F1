@@ -1,0 +1,48 @@
+{
+  "_persistence": {
+    "format_version": 1,
+    "models": [
+      {
+        "kind": "constant",
+        "value": -1.2923333333333176
+      }
+    ],
+    "preprocessor": null,
+    "weights_file": "weights.npz"
+  },
+  "date": "2026-12-14",
+  "features": [],
+  "git_commit": "90e37ecf4893247b63828277c732d9f3e761badd",
+  "hyperparameters": {
+    "statistic": "2023 common-set target median"
+  },
+  "name": "B1",
+  "seeds": [],
+  "target_reference": "target delta",
+  "training_races": [
+    "2023_abu_dhabi_grand_prix",
+    "2023_australian_grand_prix",
+    "2023_austrian_grand_prix",
+    "2023_azerbaijan_grand_prix",
+    "2023_bahrain_grand_prix",
+    "2023_belgian_grand_prix",
+    "2023_british_grand_prix",
+    "2023_canadian_grand_prix",
+    "2023_dutch_grand_prix",
+    "2023_hungarian_grand_prix",
+    "2023_italian_grand_prix",
+    "2023_japanese_grand_prix",
+    "2023_las_vegas_grand_prix",
+    "2023_mexico_city_grand_prix",
+    "2023_miami_grand_prix",
+    "2023_monaco_grand_prix",
+    "2023_qatar_grand_prix",
+    "2023_sao_paulo_grand_prix",
+    "2023_saudi_arabian_grand_prix",
+    "2023_spanish_grand_prix",
+    "2023_united_states_grand_prix"
+  ],
+  "training_seasons": [
+    "2023"
+  ]
+}
