@@ -669,6 +669,70 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 - The MLP, the event LSTM, the RNN rollout and the LSTM rollout are all carried into the 2025 and 2026 tests as comparisons, so the final write-up shows whether the ranking holds on new seasons and new regulations.
 - **Nothing is frozen until you confirm the set in chat.**
 
+## Phase 14: Saved models, blend test, freeze proposal (`1462d7f`)
+
+### Part 0 fixes, and two real bugs found by checking
+- **The PyTorch comparison now runs live** in `compare_with_torch()`. The largest difference is 2.2e-16.
+- **"Last lap +0.5 s" now reaches ridge and the MLP.** It changes `previous_mean_pace` by exactly 0.5/3 s. Ridge predicts −0.103 s (more gain, which fits: a slower last lap means worn tyres) and the MLP −0.074 s. The RNN and LSTM barely move (+0.028 s).
+- **Bug 1:** Phase 13.5 rebuilt Huber ridge with λ = 10 instead of the chosen λ = 100.
+- **Bug 2:** Phase 13 wrote the rollout predictions in array order, not matched by event ID. After the fix, RNN V4 reads 0.672 s, not 0.683 s.
+- **After both fixes,** every rebuilt model reproduces its scored predictions to under 1e-15, and every saved model reloads exactly (6.7e-16).
+- **Lesson:** "Check that the rebuilt model is the same model" sounded like paperwork, and it found two real bugs. Always join predictions by ID, never by row order.
+
+### Results: 2024, the authoritative comparison (441 stops, predictions joined by event ID)
+
+| Model | MAE (s) | Within 0.5 s | Bias (s) | vs median (B1) | vs Huber ridge |
+|---|---:|---:|---:|---|---|
+| **Huber ridge** | **0.518** | **60.5%** | **+0.04** | −0.121 [−0.166, −0.077] | — |
+| MLP | 0.552 | 57.4% | +0.09 | −0.087 [−0.119, −0.057] | +0.033 [+0.016, +0.052] |
+| BL-E2 (w = 0.5) | 0.552 | 53.3% | +0.11 | −0.087 [−0.118, −0.058] | +0.034 [+0.017, +0.051] |
+| BL-RNN (w = 0.5) | 0.563 | 54.9% | +0.21 | −0.076 [−0.109, −0.042] | +0.045 [+0.017, +0.075] |
+| E1 event ridge | 0.588 | 53.7% | +0.17 | −0.051 [−0.126, +0.023] | +0.070 [+0.021, +0.123] |
+| E2 event LSTM | 0.622 | 51.7% | +0.18 | **−0.017 [−0.031, −0.006]** | +0.103 [+0.067, +0.140] |
+| B1 median | 0.639 | 51.0% | +0.22 | — | +0.121 |
+| RNN V4 rollout | 0.672 | 46.7% | +0.37 | +0.033 [−0.009, +0.077] | +0.154 |
+| LSTM V4 rollout | 0.748 | 42.6% | +0.53 | +0.109 [+0.049, +0.169] | +0.229 |
+
+- **Huber ridge is the best model on every measure:** lowest error, most predictions within half a second, and almost no bias.
+- **The event LSTM is the only sequence model that measurably beats the median,** by a small margin with the whole interval below zero.
+- **Every blend makes ridge worse on 2024,** and the more LSTM or RNN is mixed in, the worse it gets.
+
+### D-008: overriding the pre-registered headline rule
+- **What happened:** The Phase 14 rule picked BL-RNN, because on 2023's last 5 races (about 80 stops) it beat ridge, 0.430 vs 0.482 s. The chosen weight was w = 0.5, the largest in the grid.
+- **Why we overrode it:**
+  - The rule was badly designed. It chose on about 80 stops when 441 stops of 2024 were available, and 2024 is the season the split manifest reserves for exactly this decision.
+  - On 2024 the blend is clearly worse than ridge (+0.045 s, with the whole interval above zero).
+  - A weight sitting at the edge of its grid, chosen on a small sample, is a classic sign of fitting noise.
+- **Chose:** Huber ridge as the headline model. You decided this before any 2025 data was touched, and it's recorded here and in `PROJECT_CONTEXT.md` (D-008).
+- **Why this is still honest:** The danger with changing a rule is choosing after seeing the *test* data. 2024 is the validation season, not the test. 2025 stays sealed, and both blends are still scored on it as comparisons. If the blend wins on 2025, the write-up will say so.
+- **Rejected:**
+  - Following the rule mechanically. It would make the headline a model we already know is worse on the larger, designated validation set.
+  - Quietly changing the rule without recording it. That would hide a decision a reviewer has every right to see.
+- **Lesson:** Pre-registering is good, but a rule needs to be checked against the project's own design. This one ignored 2024's role, and that's now visible in the log.
+
+---
+
+## Phase 15 (planned): Freeze model-v1, 2024 error analysis, train the backtest models
+
+### The frozen set (10 models)
+| Role | Models |
+|---|---|
+| Headline | Huber ridge |
+| Reference | B1 median |
+| Comparison | MLP, E1 event ridge, E2 event LSTM, RNN V4 rollout, LSTM V4 rollout, BL-E2, BL-RNN |
+
+- All 10 are scored once on 2025. None of them can be re-chosen after that.
+- The exp2 models are trained on 2023 + 2024 with the same settings (ridge keeps the same λ, no re-tuning), and they're saved *before* 2025 is opened.
+
+### Why train the backtest models in Phase 15, not Phase 16
+- **Chose:** Train and save the 2023 + 2024 models now, with a test proving the training code never opens 2025. Phase 16 then only loads them and scores 2025 once.
+- **Why:** It separates *building the models* from *opening the test season*. No training decision can be influenced by 2025, and the git tag `model-v1` marks exactly what was frozen.
+
+### Error analysis on 2024
+- Permutation importance by feature group, and errors broken down by compound change, circuit, tyre age, pit lap and yellow flags.
+- A calibration check (do predicted gains match actual gains, decile by decile?) and the 10 worst misses with plain explanations.
+- **Why:** It explains *where* ridge fails, which is the most useful content for interviews and for the app, and it's allowed on 2024 because nothing is chosen from it any more.
+
 ### D-006 (planned): PyTorch as a reference only, plus a Model X-Ray phase
 - **Chose:** The RNN and LSTM stay written by hand in NumPy. PyTorch comes in **only inside tests**: the same weights are loaded into `torch.nn.RNN` and `torch.nn.LSTM`, and outputs and gradients must match the NumPy versions (to 1e-10 forward, 1e-8 gradients).
 - **Also:** A Phase 13.5 "Model X-Ray" that shows, on six real 2024 stops chosen by a fixed rule:
