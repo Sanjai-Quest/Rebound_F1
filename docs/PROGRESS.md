@@ -28,6 +28,7 @@
 | **Phase 10** | Paired race bootstrap, D-005 circuit-prior rule, ridge and Huber ridge | Complete | Full pytest suite: 67 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 11** | Adam, Huber loss, gradient checks, MLP and paired comparisons | Complete | Full pytest suite: 75 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 12** | Lap-level baselines/ridge, vanilla RNN, rollout and gradient checks | Complete | Full pytest suite: 81 passed; final leakage/integrity audit: 10/10 passed |
+| **Phase 13** | Rollout diagnostics, RNN variants, LSTM and event-sequence check | Complete | Full pytest suite: 83 passed, 2 failing gradient/oracle tests; final leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -101,6 +102,14 @@
 - RNN gradient checks pass; largest relative errors are `7.712965e-08` for `Wx`, `1.099864e-08` for `Wh`, `5.137328e-08` for `bh`, `3.529534e-10` for `Wo`, and `1.019360e-10` for `bo`.
 - [phase12_lap_level.csv](../results/phase12_lap_level.csv), [phase12_rollout_setupB.csv](../results/phase12_rollout_setupB.csv), [phase12_predictions_setupB.csv](../results/phase12_predictions_setupB.csv), [phase12_config_search.csv](../results/phase12_config_search.csv), [phase12_rnn.md](../reports/phase12_rnn.md), and [phase12_rnn_training_curves.png](../reports/figures/phase12_rnn_training_curves.png) contain the requested outputs.
 - Full validation completed: `81 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+
+## Phase 13 Summary
+
+- [run_phase13.py](../experiments/run_phase13.py) diagnoses the 2024 rollouts, screens RNN target/loss/weight variants on 2023 validation events, trains the chosen LSTM design, and checks event-level sequence ridge.
+- Chosen RNN variant: `V4`; it achieved `0.6145 s` validation-event MAE and `0.6831 s` on 2024.
+- LSTM V4 achieved `0.7498 s` on 2024; event-sequence ridge E1 achieved `0.5881 s`, substantially better than the rollout models.
+- [phase13_diagnostics.csv](../results/phase13_diagnostics.csv), [phase13_rnn_variants.csv](../results/phase13_rnn_variants.csv), [phase13_lstm.csv](../results/phase13_lstm.csv), [phase13_event_sequence.csv](../results/phase13_event_sequence.csv), [phase13_predictions_setupB.csv](../results/phase13_predictions_setupB.csv), and [phase13_lstm.md](../reports/phase13_lstm.md) contain the requested outputs.
+- Gate validation: `83 passed, 2 failed`; the failures are a mean3 oracle fixture mismatch and an LSTM finite-difference gradient discrepancy. [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 

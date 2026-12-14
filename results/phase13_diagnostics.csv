@@ -1,0 +1,4 @@
+model,bias,step1_mae,step2_mae,step1_signed_error,step2_signed_error,teacher_forced_mae,rebound_window_count,rebound_window_share,event_mae
+rollout_l1,-0.3903525321239679,,,,,,367,0.02655955999421045,0.8565349962207152
+rollout_lap_ridge,0.4417306668582271,,,,,,367,0.02655955999421045,0.8075367562150562
+rollout_rnn,0.3529044826661126,,,,,,367,0.02655955999421045,0.7828653319884948

@@ -43,6 +43,7 @@ def rollout(
     X_ctx_step1,
     X_ctx_step2,
     names,
+    reference: str = "last",
 ) -> np.ndarray:
     X_hist = np.asarray(X_hist, dtype=float)
     X_ctx_step1 = np.asarray(X_ctx_step1, dtype=float)
@@ -68,8 +69,13 @@ def rollout(
     else:
         delta1 = model.predict(X_hist, X_ctx_step1)
 
-    last_history_lap = X_hist[:, -1, 0].copy()
-    lap1 = last_history_lap + delta1
+    if reference not in {"last", "mean3"}:
+        raise ValueError("reference must be 'last' or 'mean3'")
+    if reference == "last":
+        ref1 = X_hist[:, -1, 0].copy()
+    else:
+        ref1 = np.mean(X_hist[:, -3:, 0], axis=1)
+    lap1 = ref1 + delta1
 
     synthetic = np.empty((len(X_hist), 15), dtype=float)
     synthetic[:, 0] = lap1
@@ -110,5 +116,10 @@ def rollout(
         delta2 = model.predict(synthetic_history, X_ctx_step2)
 
     lap2 = lap1 + delta2
-    event_prediction = (lap1 + lap2) / 2.0 - np.mean(X_hist[:, :, 0], axis=1)
+    if reference == "last":
+        event_prediction = (lap1 + lap2) / 2.0 - np.mean(X_hist[:, :, 0], axis=1)
+    else:
+        ref2 = np.mean(synthetic_history[:, -3:, 0], axis=1)
+        lap2 = ref2 + delta2
+        event_prediction = (lap1 + lap2) / 2.0 - np.mean(X_hist[:, -3:, 0], axis=1)
     return event_prediction.astype(float)

@@ -80,6 +80,40 @@ def huber_loss(y, prediction, delta: float) -> tuple[float, np.ndarray]:
     return float(np.mean(losses)), gradient
 
 
+def weighted_loss(
+    y,
+    prediction,
+    weights,
+    loss_type: str = "huber",
+    delta: float = 0.5,
+) -> tuple[float, np.ndarray]:
+    y_values = np.asarray(y, dtype=float).reshape(-1)
+    p_values = np.asarray(prediction, dtype=float).reshape(-1)
+    weight_values = np.asarray(weights, dtype=float).reshape(-1)
+    if not (y_values.size == p_values.size == weight_values.size):
+        raise ValueError("y, prediction and weights must align")
+    weight_sum = float(np.sum(weight_values))
+    if weight_sum <= 0:
+        raise ValueError("weights must have positive sum")
+    residual = p_values - y_values
+    if loss_type == "huber":
+        absolute = np.abs(residual)
+        losses = np.where(
+            absolute <= delta,
+            0.5 * residual * residual,
+            delta * (absolute - 0.5 * delta),
+        )
+        gradient_values = np.clip(residual, -delta, delta)
+    elif loss_type == "mse":
+        losses = 0.5 * residual * residual
+        gradient_values = residual
+    else:
+        raise ValueError("loss_type must be 'huber' or 'mse'")
+    loss = float(np.sum(weight_values * losses) / weight_sum)
+    gradient = weight_values * gradient_values / weight_sum
+    return loss, gradient
+
+
 def mini_batches(
     X,
     y,

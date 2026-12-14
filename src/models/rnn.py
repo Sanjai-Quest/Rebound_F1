@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from src.models.train_utils import Adam, huber_loss
+from src.models.train_utils import Adam, huber_loss, weighted_loss
 
 
 @dataclass
@@ -27,6 +27,7 @@ class VanillaRNN:
         patience: int = 10,
         delta: float = 0.5,
         seed: int = 0,
+        loss_type: str = "huber",
     ) -> None:
         self.hidden_units = int(hidden_units)
         self.weight_decay = float(weight_decay)
@@ -35,6 +36,7 @@ class VanillaRNN:
         self.max_epochs = int(max_epochs)
         self.patience = int(patience)
         self.delta = float(delta)
+        self.loss_type = loss_type
         self.seed = int(seed)
         self.preprocessor = None
         self.parameters: dict[str, np.ndarray] = {}
@@ -100,14 +102,23 @@ class VanillaRNN:
         X_seq: np.ndarray,
         X_ctx: np.ndarray,
         y: np.ndarray,
+        weights=None,
     ) -> tuple[float, dict[str, np.ndarray]]:
         y = np.asarray(y, dtype=float).reshape(-1)
+        if weights is None:
+            weights = np.ones(len(y), dtype=float)
         prediction, (states, preactivations, head_input) = self.forward(
             X_seq,
             X_ctx,
             cache=True,
         )
-        loss, grad_prediction = huber_loss(y, prediction, self.delta)
+        loss, grad_prediction = weighted_loss(
+            y,
+            prediction,
+            weights,
+            loss_type=self.loss_type,
+            delta=self.delta,
+        )
         grad_prediction = grad_prediction.reshape(-1)
         grad_Wo = head_input.T @ grad_prediction[:, None]
         grad_Wo = grad_Wo.reshape(-1)
@@ -156,10 +167,13 @@ class VanillaRNN:
         X_ctx_validation=None,
         y_validation=None,
         preprocessor=None,
+        weights=None,
     ) -> "VanillaRNN":
         X_seq = np.asarray(X_seq, dtype=float)
         X_ctx = np.asarray(X_ctx, dtype=float)
         y = np.asarray(y, dtype=float).reshape(-1)
+        if weights is None:
+            weights = np.ones(len(y), dtype=float)
         if preprocessor is not None:
             X_seq, X_ctx, seq_indicators, ctx_indicators = preprocessor.transform(X_seq, X_ctx)
             X_seq = np.concatenate([X_seq, seq_indicators], axis=-1)
@@ -190,6 +204,7 @@ class VanillaRNN:
                     X_seq[batch],
                     X_ctx[batch],
                     y[batch],
+                    weights[batch],
                 )
                 adam.step(gradients)
             train_loss, _ = self.loss_and_grad(X_seq, X_ctx, y)
