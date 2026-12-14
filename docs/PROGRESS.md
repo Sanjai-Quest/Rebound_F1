@@ -30,6 +30,7 @@
 | **Phase 12** | Lap-level baselines/ridge, vanilla RNN, rollout and gradient checks | Complete | Full pytest suite: 81 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 13** | Rollout diagnostics, RNN variants, LSTM and event-sequence check | Rejected | 83 passed, 2 failing gradient/oracle tests; Phase 13.1 reworks it |
 | **Phase 13.1** | Corrected LSTM gradients and mean3 rollout; complete Phase 13 rerun | Complete | Full pytest suite: 85 passed; leakage/integrity audit: 10/10 passed |
+| **Phase 13.5** | PyTorch reference checks, model X-ray and sensitivity | Complete | Full pytest suite: 90 passed; leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -119,6 +120,13 @@
 - The LSTM forget-state recurrence and bias weight-decay handling were corrected. Final finite-difference maxima are below `1e-6`.
 - Phase 13.1 reran all RNN variants, LSTM designs, event sequence ridge/LSTM and the no-mandated sequence check.
 - Final gate validation: `85 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+
+## Phase 13.5 Summary
+
+- [run_phase13_5.py](../experiments/run_phase13_5.py) reconstructs the Phase 13.1 RNN/LSTM configurations and generates fixed-rule showcase events, per-model lap predictions, ridge contributions, RNN/LSTM internal states and sensitivity plots.
+- PyTorch float64 forward and gradient comparisons pass for the NumPy RNN and LSTM; largest differences range from `1.73e-18` to `5.55e-17`.
+- [phase13_5_showcase_events.csv](../results/phase13_5_showcase_events.csv), [phase13_5_sensitivity.csv](../results/phase13_5_sensitivity.csv), [phase13_5_torch_reference.csv](../results/phase13_5_torch_reference.csv), [05_model_xray.ipynb](../notebooks/05_model_xray.ipynb), and [phase13_5_xray.md](../reports/phase13_5_xray.md) contain the requested outputs.
+- The 2024 x-ray run created 26 PNG figures under [reports/figures](../reports/figures).
 
 ---
 
