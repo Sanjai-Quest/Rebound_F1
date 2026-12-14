@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 11 â€” Training Utilities, Gradient Checks and MLP (**Complete**)
-- **Next Phase:** Phase 12 (awaiting the approved phase prompt)
+- **Current Phase:** Phase 12 â€” Lap-Level Models, Vanilla RNN and Rollout (**Complete**)
+- **Next Phase:** Phase 13 (awaiting the approved phase prompt)
 - **Last Updated:** 2026-12-13
 
 ---
@@ -27,6 +27,7 @@
 | **Phase 09** | D-004, NumPy/Pandas metrics, baselines and gate outputs | Complete | NumPy/Pandas metrics and baselines; 2023/2024 development results; full suite 60/60 |
 | **Phase 10** | Paired race bootstrap, D-005 circuit-prior rule, ridge and Huber ridge | Complete | Full pytest suite: 67 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 11** | Adam, Huber loss, gradient checks, MLP and paired comparisons | Complete | Full pytest suite: 75 passed; final leakage/integrity audit: 10/10 passed |
+| **Phase 12** | Lap-level baselines/ridge, vanilla RNN, rollout and gradient checks | Complete | Full pytest suite: 81 passed; final leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -89,6 +90,17 @@
 - The full six-config Setup A grid was used. Setup B chose H=16 and weight decay `0.01`; Setup B runtime was `62.93 s` and Setup A runtime was `264.41 s`.
 - [phase11_setupA.csv](../results/phase11_setupA.csv), [phase11_setupB.csv](../results/phase11_setupB.csv), [phase11_config_search.csv](../results/phase11_config_search.csv), [phase11_predictions_setupB.csv](../results/phase11_predictions_setupB.csv), [phase11_mlp.md](../reports/phase11_mlp.md), and [phase11_training_curves.png](../reports/figures/phase11_training_curves.png) contain the required outputs.
 - Full validation completed: `75 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+
+## Phase 12 Summary
+
+- [seq_preprocess.py](../src/models/seq_preprocess.py) provides training-window-only step/context imputation and standardisation with missing indicators.
+- [lap_baselines.py](../src/models/lap_baselines.py), [lap_ridge.py](../src/models/lap_ridge.py), [rnn.py](../src/models/rnn.py), and [rollout.py](../src/models/rollout.py) implement the lap-level control models, hand-written vanilla RNN BPTT and two-lap event rollout.
+- The MLP edge grid did not change the Phase 11 choice: H=16, weight decay `0.01`.
+- Lap-level 2024 overall MAE is `0.4235 s` for L0, `0.3962 s` for L1, `0.4032 s` for lap ridge and `0.3978 s` for RNN. Position-5 MAE is `1.7124 s`, `0.7482 s`, `0.8106 s` and `0.7879 s`, respectively.
+- Setup B rollout MAE is `0.7829 s` for RNN, compared with `0.8075 s` for lap ridge and `0.6389 s` for B1. The RNN versus lap-ridge paired 95% CI is entirely below zero: `-0.0247 [-0.0484, -0.0015] s`.
+- RNN gradient checks pass; largest relative errors are `7.712965e-08` for `Wx`, `1.099864e-08` for `Wh`, `5.137328e-08` for `bh`, `3.529534e-10` for `Wo`, and `1.019360e-10` for `bo`.
+- [phase12_lap_level.csv](../results/phase12_lap_level.csv), [phase12_rollout_setupB.csv](../results/phase12_rollout_setupB.csv), [phase12_predictions_setupB.csv](../results/phase12_predictions_setupB.csv), [phase12_config_search.csv](../results/phase12_config_search.csv), [phase12_rnn.md](../reports/phase12_rnn.md), and [phase12_rnn_training_curves.png](../reports/figures/phase12_rnn_training_curves.png) contain the requested outputs.
+- Full validation completed: `81 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 
