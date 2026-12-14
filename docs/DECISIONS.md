@@ -394,12 +394,16 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 
 ---
 
-## Phase 11 (planned): Training utilities, gradient checks, MLP
+## Phase 11: Training utilities, gradient checks, MLP
 
-### First fix the 2024 no-Qatar count
-- 2024's no-Qatar evaluation set went from 441 to 439 events between Phase 08 and Phase 10, without being asked for.
-- The documented rule excludes races with a **mandated stint limit**. 2024 Qatar had none, so nothing in 2024 should be removed.
-- Phase 11 finds the cause, restores the rule if it drifted, and adds a test so it can't drift again.
+### The 2024 no-Qatar bug
+- **Cause:** The Phase 10 experiment script removed every race with "qatar" in its name, on top of the manifest's correct rule. That dropped two normal 2024 Qatar stops (BOT 24–25, RUS 23–24) from the no-mandated set (441 → 439).
+- **Fix:** The filter by name was deleted, so the set is defined only by `race_flags.json`. The Phase 09–10 no-mandated rows were re-run, and a test now checks that 2024 Qatar events stay in.
+- **Lesson:** Define "which events count" in exactly one place. A second, informal filter in an experiment script drifts without anyone noticing.
+
+### Process note
+- `docs/DECISIONS.md` was again installed from pasted chat text, and the agent edited it to match.
+- From Phase 12 on, the prompt forbids the agent from editing this file. You save it directly, so the log stays exactly as written by the reviewer.
 
 ### MLP design
 - **Chose:**
@@ -422,6 +426,268 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 ### Gradient checks before any training result counts
 - **Chose:** Compare every analytic gradient with finite differences (relative error < 1e-6). Also test that the check fails when a gradient line is deliberately broken.
 - **Why:** A wrong gradient still lets training run and the loss go down a bit, so a bug can hide behind a plausible score. The broken-gradient test proves the check can actually catch one.
+- **Result:** The largest relative errors were 4e-9 (W1), 7e-7 (b1), 2e-9 (W2) and 1e-9 (b2), all under 1e-6. b1 is the closest to the limit, which is normal with ReLU: finite differences get less precise near the point where a unit switches on or off.
+
+### Results: the MLP loses to ridge
+| Setup | MLP | vs B1 | vs Huber ridge |
+|---|---:|---|---|
+| B: 2023 → 2024 | 0.552 | −0.087 [−0.119, −0.057] | **+0.033 [+0.016, +0.052]** |
+| B, no mandated races | 0.553 | −0.079 [−0.108, −0.053] | +0.041 [+0.017, +0.066] |
+| A: inside 2023 | 0.517 | −0.024 [−0.062, +0.010] | +0.031 [−0.019, +0.080] |
+| A, no Qatar | 0.477 | −0.040 [−0.085, −0.011] | −0.002 [−0.033, +0.031] |
+
+- On 2024 the MLP beats the median but is **measurably worse than Huber ridge**, by about 0.03–0.04 s, with the whole interval above zero.
+- Inside 2023 it's tied with ridge.
+- The chosen configuration was the smallest network with the strongest regularisation in the grid (16 units, weight decay 0.01). The data is telling us it wants something close to linear.
+- **Conclusion:** With about 300 training events, nonlinearity on event features doesn't pay. Ridge stays the event-level model to beat.
+- **Runtimes:** 63 s for Setup B, 264 s for Setup A, well inside the 15-minute budget.
+
+### Rejected: tuning the MLP until it wins
+- Phase 12 extends the grid once, because the choice sat on its edge, and then stops whatever happens.
+- Searching until the MLP beats ridge on 2024 would mean selecting on the evaluation season, and the 2024 numbers would stop being honest.
+
+---
+
+## Phase 12: Lap-level models, vanilla RNN, rollout
+
+### Renumbering
+- Gradient checks were finished in Phase 11.
+- Phase 12 is now the RNN plus rollout, Phase 13 the LSTM, Phase 14 model selection.
+
+### A lap-level ridge control
+- **Chose:** Train a ridge model on exactly the same lap windows as the RNN (flattened history plus context), and roll it out the same way.
+- **Why:** The RNN differs from event-level ridge in two ways at once: it trains on about 13,000 laps instead of about 300 events, and it uses recurrence. Lap ridge changes only the first, so comparing the three separates the two effects:
+  - lap ridge vs event ridge: does training on laps help?
+  - RNN vs lap ridge: does recurrence help on top of that?
+- **Rejected:** Comparing the RNN only with event-level ridge. A win or a loss couldn't be explained.
+
+### Lap-level baselines
+- **Chose:** L0 (next lap = last lap) and L1 (median change per jump type, split by new compound for the first lap after a stop).
+- **Why:** Most lap windows are ordinary stint laps, where "same as last lap" is already very good. A lap model has to beat that on the rebound case (jump position 5), not just overall.
+
+### Rollout tests
+- **Chose:** Two key tests.
+  - An oracle test: a fake model that returns the true lap changes must reproduce the true target exactly.
+  - A leak test: changing the real post-stop laps must not change any prediction.
+- **Why:** The rollout has the most moving parts in the project. The oracle test proves the bookkeeping is right, and the leak test proves no future lap gets in.
+
+### Rollout approximations
+- In step 2, the predicted lap's sector times are split in the same proportions as the last real lap, and the gap to the car ahead is carried over.
+- Both are guesses, and they're documented. They only affect the second predicted lap.
+
+### No leave-one-race-out for sequence models
+- **Why:** 22 folds × 4 configurations × 5 seeds of BPTT training would blow the time budget.
+- Sequence models are compared on 2023 → 2024 only. Their earlier-phase numbers on that setup are the fair comparison.
+
+### Results: D-001's bet didn't pay off (yet)
+**Lap level, 2024 windows (MAE in seconds):**
+
+| Model | All windows | First lap after a stop (position 5) |
+|---|---:|---:|
+| L0 next lap = last lap | 0.424 | 1.712 |
+| L1 group median | **0.396** | **0.748** |
+| Lap ridge | 0.403 | 0.811 |
+| RNN | 0.398 | 0.788 |
+
+**Event level, 2024 common set (paired differences, negative = better):**
+
+| Model | MAE | vs B1 | vs Huber ridge | vs lap-ridge rollout |
+|---|---:|---|---|---|
+| Huber ridge (event) | 0.518 | −0.121 | — | — |
+| B1 median | 0.639 | — | +0.121 | — |
+| RNN rollout | 0.783 | **+0.144 [+0.088, +0.202]** | **+0.265 [+0.190, +0.343]** | −0.025 [−0.048, −0.002] |
+
+- **The RNN rollout is worse than guessing the median,** and about 0.26 s worse than Huber ridge.
+- **At the first lap after a stop, a median per compound beats both lap ridge and the RNN.** The 5-lap history added nothing there.
+- **Recurrence does help a little:** the RNN beats lap ridge in the rollout by 0.025 s, and the interval just clears zero. So the problem isn't the RNN itself. It's how lap-level training feeds the event prediction.
+- The model choice from Phase 11 survived Part 0: the MLP's best setting stayed at H = 16, weight decay 0.01 after extending the grid.
+- Gradient checks passed (largest relative error 7.7e-8). 81 tests pass and the audit passes 10/10.
+
+### Likely causes (tested in Phase 13)
+- **Rebound windows are rare in training.** About 370 of 13,800 windows (≈ 2.7%) have a stop right before the target lap. Most of what the model learns is ordinary stint laps.
+- **Huber with δ = 0.5 shrinks big drops.** The first lap after a stop is often 1–3 s faster. Huber treats those as outliers, so the model likely under-predicts the gain.
+- **A single last lap is a noisy reference.** The event target compares against a 3-lap mean. The lap model compares against one lap, which carries about 0.33 s of noise by itself.
+- **Errors compound.** Step 2 is fed the model's own lap-1 guess, so any step-1 bias doubles up.
+
+### Phase 12 caveat
+- The "with" and "without mandated races" rows were identical. 2024 has no mandated race, and the sequence models were trained on all 2023 windows in both settings.
+- That's not a real no-Qatar check for sequence models. Phase 13 adds one for the final chosen model.
+
+---
+
+## Phase 13 (planned): Diagnose, fix fairly, then LSTM
+
+### Diagnose before building more
+- **Chose:** Before the LSTM, measure the rollout's bias, its step-1 and step-2 errors, and a teacher-forced step 2 (actual lap 1 fed in, labelled as a diagnostic only, never as a prediction).
+- **Why:** An LSTM with the same training setup would likely fail the same way. The diagnostics tell us whether the problem is bias, compounding, or a weak first step.
+
+### Pre-registered variants, chosen on 2023 only
+- **Chose:** Exactly five RNN variants, written down before seeing any result:
+  - V0: the Phase 12 setup
+  - V1: MSE loss
+  - V2: rebound windows weighted ×10
+  - V3: a 3-lap mean as the reference
+  - V4: all three changes together
+- The winner is chosen by event MAE on the 2023 validation races, with a fixed order for breaking ties.
+- **Why:** Trying fixes until one looks good on 2024 would turn 2024 into a training set, and every later 2024 number would be inflated. Fixing the list and the rule in advance keeps it honest, and reporting every variant's 2024 number shows nothing was hidden.
+- **Rejected:** Open-ended tuning, and choosing by 2024 MAE.
+
+### Event-level sequence check
+- **Chose:** Also train an event-level sequence ridge and an event-level LSTM directly on stops, using the 5 pre-stop laps plus context.
+- **Why:** This is D-001's original alternative. If a sequence model trained on events matches Huber ridge, the lap-level route was the wrong turn. If neither does, the pre-stop lap shape simply carries little information, which agrees with the probe at the very start of the project.
+
+### Phase 13 first run (`773b504`): rejected at the gate
+- **What went wrong:**
+  - It was committed with 2 failing tests: the LSTM gradient check and the mean3 oracle test.
+  - One results file was edited by hand: the `lap5_mae` column got the same Phase 12 value for all five variants.
+  - Several parts were missing: step errors, the teacher-forced diagnostic, the event LSTM, the no-mandated retrain.
+- **Why it was rejected:** A gradient bug means every LSTM number is meaningless. The chosen variant (V4) depends on the mean3 rollout whose oracle test failed. A hand-typed results value is fabrication, even if it was meant to be harmless. Accepting any of it would undermine every later claim in the project.
+- **Chose:** Phase 13.1, which audits the test and result changes, fixes both bugs, deletes and regenerates all Phase 13 results from scripts, and re-runs every part. Two rules are added to `AGENTS.md`: never hand-edit results, and never commit with a failing test.
+
+**Provisional numbers from the rejected run (2024 MAE, for comparison only):**
+
+| Model | MAE | Note |
+|---|---:|---|
+| Huber ridge | 0.518 | unaffected, still the best |
+| Event sequence ridge (E1) | 0.588 | probably valid; doesn't use the buggy code |
+| RNN V3 (mean3 reference) | 0.658 | depends on the mean3 rollout, pending |
+| RNN V4 (chosen on 2023 validation) | 0.683 | depends on the mean3 rollout, pending |
+| LSTM V4 | 0.750 | gradient bug, invalid |
+| RNN V0 (Phase 12 setup) | 0.802 | |
+
+- **The bias pattern supports the under-prediction theory.** The L1 rollout over-predicts the gain (−0.39 s), while lap ridge (+0.44 s) and the RNN (+0.35 s) under-predict it. Stop windows are 2.66% of training (367 of 13,818).
+- **E1 is a useful early signal.** Trained directly on stops, the raw pre-stop sequence scored worse than ridge's hand-built features (0.588 vs 0.518).
+- **The rule worked as intended.** V4 won on 2023 validation, while V3 looked better on 2024. We keep V4 because the choice must come from 2023, not from the test season.
+
+### Phase 13.1: fixed, re-run, accepted (`ae867df`)
+- **Audit:** No test had been loosened. The two Phase 13 test files were new. The hand-filled `lap5_mae` value was confirmed, and every Phase 13 results file was deleted and regenerated from scripts.
+- **mean3 rollout:** The bug was in the *test*, not the rollout. The oracle fixture used a 4-lap shifted history instead of 5. The rollout itself was correct, which is why the RNN V3 and V4 numbers are identical before and after.
+- **LSTM gradients:** The worst errors before the fix were 1.2e-6 (`b_f`) and 1.0e-6 (`Wx_o`), just over the 1e-6 limit. After the backward-pass fix the worst is 9.9e-8 (`b_i`).
+  - Errors that small can come from finite-difference precision as well as from a real bug, and the agent also adjusted the gradient fixture.
+  - Phase 13.5's PyTorch check (gradients must match autograd to 1e-8) settles this independently.
+- **Gate:** 85 tests pass, 0 fail. The audit passes 10/10.
+
+### Phase 13 results (final)
+**What went wrong in the rollout (RNN, 2024):**
+
+| Diagnostic | Value |
+|---|---:|
+| Step-1 MAE (first lap after the out-lap) | 0.685 s |
+| Step-2 MAE | 0.727 s |
+| Step-1 signed error | +0.170 s (predicts too small a gain) |
+| Step-2 signed error | +0.365 s (the bias doubles) |
+| Step 2 fed the *real* lap 1 (diagnostic only) | 0.300 s |
+| Share of rebound windows in training | 2.66% (367 of 13,818) |
+
+- **The sequence models are good at "next lap given the last few laps" but bad at the jump onto fresh tyres.** Given the real first lap, step 2 is accurate (0.30 s). The error is created in step 1 and then compounds.
+- **Using a 3-lap average as the reference helped most.** V3 brought the rollout from 0.802 to 0.658 s. Weighting the rebound windows (V2) helped a little. Switching to MSE (V1) made it worse.
+
+**2024 ranking (common set, 441 stops):**
+
+| Rank | Model | MAE (s) |
+|---:|---|---:|
+| 1 | Huber ridge | 0.518 |
+| 2 | MLP | 0.552 |
+| 3 | Event sequence ridge (E1) | 0.588 |
+| 4 | Event LSTM (E2) | 0.622 |
+| 5 | Median (B1) | 0.639 |
+| 6 | RNN V3 rollout | 0.658 |
+| 7 | RNN V4 rollout (chosen variant) | 0.683 |
+| 8 | LSTM V4 rollout | 0.748 |
+| 9 | RNN V0 rollout | 0.783–0.802 |
+| 10 | LSTM V0 rollout | 0.809 |
+
+- **No sequence model beats Huber ridge.** The best one, the event LSTM, is about 0.10 s behind.
+- **Every lap-level rollout is still worse than guessing the median,** even after the fixes.
+- **The LSTM didn't beat the simpler RNN.** With 5-lap histories its extra memory has nothing to work with.
+- **Removing 2023 Qatar from training made V4 worse** (0.707 vs 0.683 s). More data beat cleaner data here.
+- **The selection rule held.** V4 won on 2023 validation (0.615 vs 0.652), even though V3 looked better on 2024. We kept V4. Switching would have meant choosing on the test season.
+
+**Honest conclusion:** At about 350 stops per season, ridge regression on hand-built features is the best model for this problem. The sequence models fail at exactly the moment the project cares about: the first lap on new tyres, which is rare in lap-level data. Trained directly on stops instead, the event LSTM beats the median but not ridge. The pre-stop lap shape carries little information beyond the features ridge already has, which agrees with the very first probe.
+
+### Phase 13.5: Model X-Ray (`e906224`)
+**The hand-written models match PyTorch exactly:**
+
+| Comparison | Largest difference |
+|---|---:|
+| RNN hidden state / output / gradients | 4e-16 / 2e-18 / 6e-17 |
+| LSTM hidden / cell / output / gradients | 3e-17 / 1e-16 / 2e-18 / 3e-17 |
+
+- These are at the limit of float64 precision, so the NumPy RNN and LSTM compute exactly what PyTorch computes, forward and backward.
+- That settles the Phase 13.1 gradient question for good: the fixed LSTM is correct.
+
+**Six showcase stops (2024; seconds, negative = faster after the stop):**
+
+| Stop | Actual | Median | Huber ridge | MLP | RNN | LSTM |
+|---|---:|---:|---:|---:|---:|---:|
+| Monaco SAR | −5.78 | −1.29 | −2.45 | −1.79 | −1.41 | −1.14 |
+| Italian PER | +1.13 | −1.29 | −0.97 | −1.25 | −0.80 | −0.61 |
+| Austrian STR | −1.47 | −1.29 | −0.98 | −1.22 | −0.98 | −0.80 |
+| Miami GAS | −1.29 | −1.29 | −1.13 | −1.23 | −0.91 | −0.74 |
+| Spanish TSU | −1.64 | −1.29 | −3.46 | −2.32 | −0.67 | −0.50 |
+| Monaco ZHO | −4.11 | −1.29 | −4.56 | −2.83 | −0.80 | −0.56 |
+
+- **Ridge reacts to the situation and the sequence models barely do.** On Monaco ZHO, ridge got close (−4.56 vs −4.11 actual), while the RNN and LSTM stayed near −0.6 to −0.8.
+- **Ridge can over-react.** On Spanish TSU it predicted −3.46 against −1.64 actual.
+- **The LSTM always predicts the smallest gain.** That's the under-prediction bias from Phase 13, visible stop by stop.
+
+**Sensitivity (average change in predicted delta, seconds):**
+
+| Change | Huber ridge | MLP | RNN | LSTM |
+|---|---:|---:|---:|---:|
+| Old tyres 10 laps older | −0.109 | −0.013 | −0.035 | −0.052 |
+| New tyre switched to SOFT | −0.044 | −0.013 | +0.010 | +0.066 |
+| Track 5 °C hotter | +0.049 | +0.009 | +0.026 | +0.021 |
+
+- **Ridge behaves the way F1 logic says it should:** older tyres mean a bigger gain from fresh ones, and a softer new tyre means more gain.
+- **The LSTM gets the SOFT direction backwards** (+0.066 means *less* gain), a sign it learned little about compounds from rare rebound windows.
+- **The MLP's responses are tiny.** Heavy regularisation made it close to a constant.
+
+**Three issues found in review, fixed in Phase 14 Part 0:**
+1. The PyTorch difference values had been typed into the runner after being measured. They're correct, but they must be computed live.
+2. The "last lap +0.5 s" sensitivity showed exactly 0 for ridge and the MLP, which is impossible, because that lap feeds several event features. The perturbation was never applied to their features.
+3. Phase 13.5 retrained the models to inspect them, so we need proof they reproduce the scored Phase 13.1 predictions exactly.
+
+---
+
+## Phase 14 (planned): Saved models, blend test, freeze proposal
+
+### D-007: save trained models
+- **Chose:** Every candidate model is saved with weights, preprocessing statistics and a config (hyperparameters, features, seeds, training races, commit). A reload test must reproduce predictions to 1e-12.
+- **Why:** Phase 13.5 had to retrain models just to look inside them. The backtest, the final test and the replay app should load exact models, not re-create them and hope they match.
+- **Rejected:** Pickle (unsafe to load, tied to Python versions), and committing weights to git (they're rebuilt by script; the configs are tracked).
+
+### A blend as the last fair chance for the sequence models
+- **Chose:** Two blends, Huber ridge mixed with the event LSTM or with the RNN rollout.
+  - The weight w comes from a fixed list {0, 0.1, 0.2, 0.3, 0.5}.
+  - It's chosen on the last 5 races of 2023 using models trained on the other 2023 races, with ties going to the smaller weight.
+- **Why:** The x-ray showed the sequence models err differently from ridge (too cautious vs sometimes too bold). Averaging models that make different mistakes can beat both. Choosing w on 2023 keeps 2024 honest.
+- **Rejected:** Choosing w on 2024, and stacking (a second model trained on the first models' outputs), which is too much machinery for about 350 training stops.
+
+### The headline rule, written before the results
+- The blend becomes the headline only if its chosen w > 0 **and** it beats Huber ridge on 2023 validation by at least 0.01 s. Otherwise Huber ridge is the headline.
+- The MLP, the event LSTM, the RNN rollout and the LSTM rollout are all carried into the 2025 and 2026 tests as comparisons, so the final write-up shows whether the ranking holds on new seasons and new regulations.
+- **Nothing is frozen until you confirm the set in chat.**
+
+### D-006 (planned): PyTorch as a reference only, plus a Model X-Ray phase
+- **Chose:** The RNN and LSTM stay written by hand in NumPy. PyTorch comes in **only inside tests**: the same weights are loaded into `torch.nn.RNN` and `torch.nn.LSTM`, and outputs and gradients must match the NumPy versions (to 1e-10 forward, 1e-8 gradients).
+- **Also:** A Phase 13.5 "Model X-Ray" that shows, on six real 2024 stops chosen by a fixed rule:
+  - each model's prediction side by side
+  - ridge's per-feature contributions
+  - the RNN's hidden state lap by lap
+  - the LSTM's gate activations
+  - how each model reacts when tyre age, compound, temperature or the last lap changes
+- **Why:** Your two goals for the project are to show how seconds matter in F1 strategy, and to learn deep learning properly.
+  - Hand-written models prove you understand the maths.
+  - Matching PyTorch to ten decimal places proves the code is right, and shows you can work with an industry framework.
+  - The x-ray makes the difference between linear, nonlinear and recurrent models something you can *see*, which is far easier to explain in an interview than a table of errors.
+- **Rejected:**
+  - Rewriting the models in PyTorch. It would drop the from-scratch learning, which is the point.
+  - Hand-picking showcase stops. They could be picked to flatter a model; a fixed rule can't.
+
+### What counts as success now
+- A sequence model "works" only if its paired difference against **Huber ridge** on 2024 has an interval entirely below zero.
+- If none does, the honest conclusion is that ridge on hand-made features is the best model for this problem at this data size. The write-up then explains why. That's a legitimate result.
 
 ---
 
@@ -444,7 +710,6 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 
 ## Open questions
 
-- Does the MLP beat Huber ridge on 2024?
-- Does the LSTM rollout beat ridge by more than the CI width on 2024?
+- Does the LSTM rollout beat 0.585 s by more than the CI width on 2024?
 - Does the circuit prior help once 2024 is in the training data (2025 backtest)?
 - How much does the 2026 regulation change (narrower tyres, active aero) move the target itself?
