@@ -61,3 +61,5 @@
 D-004 (2026-12-13): From Phase 09 the agent implements and trains models under the same data rules. The student reviews and approves at each gate. This replaces the earlier "student writes all models" restriction.
 
 D-005: Circuit prior is not used across races with mandated stint limits, because forced-stint races are not comparable to normal ones.
+
+> D-008 (2026-12-14): The student overrides the Phase 14 headline rule before any 2025 data is touched. Headline model = **Huber ridge**, not BL-RNN. Reason: the rule picked BL-RNN on 2023's last 5 races (~80 stops, w = 0.5 at the edge of the grid), but on the 2024 validation season (441 stops), the season the split manifest reserves for model selection, BL-RNN is worse than Huber ridge by +0.045 s [+0.017, +0.075]. Both blends remain in the frozen set as comparisons and are scored on 2025.

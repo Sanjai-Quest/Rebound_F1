@@ -1,0 +1,103 @@
+{
+  "_persistence": {
+    "format_version": 1,
+    "models": [
+      {
+        "kind": "weighted_blend",
+        "weights": "model_0_weights"
+      }
+    ],
+    "preprocessor": null,
+    "weights_file": "weights.npz"
+  },
+  "blend_weight": 0.5,
+  "current_commit_hash": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "date": "2026-12-14",
+  "early_stopping_used": false,
+  "exp2_model_path": "models/exp2/BLE2",
+  "exp2_retraining_recipe": "Combine the exp2 Huber ridge and exp2 E2 event LSTM predictions at the frozen sequence weight 0.5.",
+  "features": [
+    "huber_ridge_prediction",
+    "sequence_model_prediction"
+  ],
+  "frozen_on": "2026-12-14",
+  "git_commit": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "hyperparameters": {
+    "ridge_component": "Huber ridge",
+    "selected_sequence_weight": 0.5,
+    "sequence_component": "E2 event LSTM"
+  },
+  "name": "BL-E2",
+  "role": "comparison",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "setupB_saved_model": "models/setupB/BLE2",
+  "target_reference": "target_pace_delta",
+  "training_races_by_season": {
+    "2023": [
+      "2023_abu_dhabi_grand_prix",
+      "2023_australian_grand_prix",
+      "2023_austrian_grand_prix",
+      "2023_azerbaijan_grand_prix",
+      "2023_bahrain_grand_prix",
+      "2023_belgian_grand_prix",
+      "2023_british_grand_prix",
+      "2023_canadian_grand_prix",
+      "2023_dutch_grand_prix",
+      "2023_hungarian_grand_prix",
+      "2023_italian_grand_prix",
+      "2023_japanese_grand_prix",
+      "2023_las_vegas_grand_prix",
+      "2023_mexico_city_grand_prix",
+      "2023_miami_grand_prix",
+      "2023_monaco_grand_prix",
+      "2023_qatar_grand_prix",
+      "2023_sao_paulo_grand_prix",
+      "2023_saudi_arabian_grand_prix",
+      "2023_spanish_grand_prix",
+      "2023_united_states_grand_prix"
+    ],
+    "2024": [
+      "2024_abu_dhabi_grand_prix",
+      "2024_australian_grand_prix",
+      "2024_austrian_grand_prix",
+      "2024_azerbaijan_grand_prix",
+      "2024_bahrain_grand_prix",
+      "2024_belgian_grand_prix",
+      "2024_british_grand_prix",
+      "2024_chinese_grand_prix",
+      "2024_dutch_grand_prix",
+      "2024_emilia_romagna_grand_prix",
+      "2024_hungarian_grand_prix",
+      "2024_italian_grand_prix",
+      "2024_japanese_grand_prix",
+      "2024_las_vegas_grand_prix",
+      "2024_mexico_city_grand_prix",
+      "2024_miami_grand_prix",
+      "2024_monaco_grand_prix",
+      "2024_qatar_grand_prix",
+      "2024_saudi_arabian_grand_prix",
+      "2024_singapore_grand_prix",
+      "2024_spanish_grand_prix",
+      "2024_united_states_grand_prix"
+    ]
+  },
+  "training_seasons": [
+    "2023",
+    "2024"
+  ],
+  "training_time_seconds": 6.740000389982015e-05,
+  "validation_races_2024": [
+    "2024_united_states_grand_prix",
+    "2024_mexico_city_grand_prix",
+    "2024_las_vegas_grand_prix",
+    "2024_qatar_grand_prix",
+    "2024_abu_dhabi_grand_prix"
+  ],
+  "version": "model-v1"
+}

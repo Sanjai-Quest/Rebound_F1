@@ -1,0 +1,10 @@
+model,training_time_seconds,fit_mode,seed_count
+Huber ridge,0.03314269999827957,fixed-alpha Huber ridge,0
+B1,0.00011129999620607123,combined-target median,0
+MLP,1.166065899997193,early stopping on 2024 last 5 races,5
+E1 event ridge,0.013986400001158472,fixed-alpha LapRidge,0
+E2 event LSTM,1.9311331999997492,early stopping on 2024 last 5 races,5
+RNN V4 rollout,20.743177199998172,early stopping on 2024 last 5 races,5
+LSTM V4 rollout,152.3756085999994,early stopping on 2024 last 5 races,5
+BL-E2,6.740000389982015e-05,frozen-weight component blend,0
+BL-RNN,0.00012929999502375722,frozen-weight component blend,0

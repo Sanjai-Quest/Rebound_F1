@@ -1,0 +1,11 @@
+race,driver,laps,actual_s,predicted_s,absolute_error_s,data_based_guess
+Monaco Grand Prix,BOT,15-16,-4.799000000000007,-0.5056823470102552,4.293317652989751,Possible context in recorded features: old tyre age 14 laps; MEDIUM->HARD transition; out-lap -1.4 s vs prior mean.
+Monaco Grand Prix,SAR,57-58,-5.78133333333335,-2.3875447590492938,3.3937885742840566,Possible context in recorded features: old tyre age 57 laps; HARD->MEDIUM transition; out-lap -1.6 s vs prior mean.
+Las Vegas Grand Prix,SAI,10-11,0.4978333333333182,-1.919455550665163,2.417288883998481,Possible context in recorded features: old tyre age 10 laps; MEDIUM->HARD transition; out-lap +14.9 s vs prior mean.
+Italian Grand Prix,PER,35-36,1.13066666666667,-1.0524462368733136,2.1831129035399837,Possible context in recorded features: old tyre age 12 laps; HARD->MEDIUM transition; out-lap +20.4 s vs prior mean.
+Hungarian Grand Prix,OCO,30-31,0.1594999999999942,-1.7884451505376315,1.9479451505376257,Possible context in recorded features: old tyre age 24 laps; HARD->HARD transition; out-lap +15.9 s vs prior mean.
+Bahrain Grand Prix,SAR,10-11,0.271000000000015,-1.6132203963652678,1.8842203963652828,Possible context in recorded features: old tyre age 10 laps; SOFT->HARD transition; pit window flagged yellow; out-lap +33.0 s vs prior mean.
+Japanese Grand Prix,HAM,23-24,-3.588499999999996,-1.7141392323822435,1.8743607676177523,Possible context in recorded features: old tyre age 22 laps; HARD->HARD transition; out-lap +16.1 s vs prior mean.
+Monaco Grand Prix,VER,52-53,-2.893166666666673,-1.1352608334192775,1.7579058332473954,Possible context in recorded features: old tyre age 51 laps; MEDIUM->HARD transition; pit window flagged yellow.
+Japanese Grand Prix,OCO,19-20,-3.0404999999999944,-1.2922915127113193,1.7482084872886752,Possible context in recorded features: old tyre age 18 laps; HARD->HARD transition; out-lap +17.6 s vs prior mean.
+Las Vegas Grand Prix,LEC,9-10,-0.7763333333333406,-2.463600903527913,1.6872675701945723,Possible context in recorded features: old tyre age 9 laps; MEDIUM->HARD transition; out-lap +14.1 s vs prior mean.

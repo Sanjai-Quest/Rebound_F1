@@ -106,13 +106,20 @@ class MLP:
         y_train,
         X_validation=None,
         y_validation=None,
+        preprocessor: RidgePreprocessor | None = None,
     ) -> "MLP":
         X_train_frame = X_train if isinstance(X_train, pd.DataFrame) else pd.DataFrame(X_train)
         y_train_values = pd.to_numeric(pd.Series(y_train), errors="coerce").to_numpy(dtype=float)
         valid = np.isfinite(y_train_values)
         X_train_frame = X_train_frame.loc[valid].reset_index(drop=True)
         y_train_values = y_train_values[valid]
-        train_matrix = self.preprocessor.fit_transform(X_train_frame)
+        if preprocessor is None:
+            train_matrix = self.preprocessor.fit_transform(X_train_frame)
+        else:
+            if not preprocessor.fitted_:
+                raise ValueError("A supplied RidgePreprocessor must already be fitted.")
+            self.preprocessor = preprocessor
+            train_matrix = self.preprocessor.transform(X_train_frame)
         self._initialise(train_matrix.shape[1], float(np.median(y_train_values)))
         adam = Adam(
             self.parameters,

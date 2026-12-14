@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 14 â€” X-Ray Fix-ups, Saved Models, Blend Test and Freeze Proposal (**Complete; proposal only**)
+- **Current Phase:** Phase 15 â€” Model-v1 Freeze, 2024 Error Analysis and Exp2 Training (**Gate passed**)
 - **Next Phase:** Awaiting the approved next-phase prompt
-- **Last Updated:** 2026-12-13
+- **Last Updated:** 2026-12-14
 
 ---
 
@@ -32,6 +32,7 @@
 | **Phase 13.1** | Corrected LSTM gradients and mean3 rollout; complete Phase 13 rerun | Complete | Full pytest suite: 85 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 13.5** | PyTorch reference checks, model X-ray and sensitivity | Complete | Rebuilt sensitivity and prediction-match outputs in Phase 14; full pytest suite: 94 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 14** | X-ray fix-ups, saved models, blend test and freeze proposal | Complete (proposal only) | Computed torch reference; saved Setup B configs; BL-RNN proposed by pre-registered rule; full pytest suite: 94 passed; leakage/integrity audit: 10/10 passed |
+| **Phase 15** | D-008 headline override, 2024 error analysis, model-v1 freeze and exp2 training | Complete | Huber ridge headline; exactly 9 models per student correction; exp2 trained from 2023/2024 only; full pytest suite: 98 passed; leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -137,6 +138,15 @@
 - The pre-registered rule proposes BL-RNN as headline and B1 as reference; MLP, E2 event LSTM, RNN V4 rollout, and LSTM V4 rollout are carried for comparison. This remains a proposal only; nothing is frozen or tagged.
 - [phase14_blends.csv](../results/phase14_blends.csv), [phase14_comparison.csv](../results/phase14_comparison.csv), [frozen_model_proposal.json](../configs/frozen_model_proposal.json), and [phase14_selection.md](../reports/phase14_selection.md) contain the Phase 14 outputs.
 - Final gate validation: `94 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing. No 2025 targets or 2026 holdout data were inspected.
+
+## Phase 15 Summary
+
+- D-008 is recorded in [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md): Huber ridge overrides BL-RNN as headline; B1 is reference, and MLP, E1, E2, RNN V4, LSTM V4, BL-E2 and BL-RNN are comparisons.
+- The Phase 15 prompt's count of 10 did not match its nine named models. Per the student's clarification, [frozen_model.json](../configs/frozen_model.json), its regression test, and the exp2 set contain exactly the nine listed models.
+- The 2024 Setup B analysis used saved predictions for 441 common events. Huber ridge group permutation increases were largest for old-stint features (`+0.138 s` mean MAE) and smallest for weather (`+0.003 s`); its overall MAE was `0.518 s`, or about `1.04 s` over the two-lap target.
+- The ten largest errors, all five error breakdowns, ten calibration deciles, and four labelled figures are generated in [phase15_error_analysis.md](../reports/phase15_error_analysis.md) and its linked outputs.
+- All nine exp2 models were trained using only the 2023/2024 training inputs, with validation on the last five 2024 races for neural models. Imputation/scaling statistics were fit on 2023 only. Final fit times (s): Huber ridge `0.03`, B1 `<0.01`, MLP `1.17`, E1 `0.01`, E2 `1.93`, RNN V4 `20.74`, LSTM V4 `152.38`, BL-E2 `<0.01`, BL-RNN `<0.01`.
+- The exp2 loader regression test forbids 2025/holdout seasons; no 2025 event, target or feature table was loaded or scored. Final gate validation: `98 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 

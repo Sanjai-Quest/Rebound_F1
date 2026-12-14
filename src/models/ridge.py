@@ -167,7 +167,12 @@ class RidgeRegressor:
         rhs = design.T @ (weights * y)
         return np.linalg.solve(system + penalty, rhs)
 
-    def fit(self, X: pd.DataFrame, y) -> "RidgeRegressor":
+    def fit(
+        self,
+        X: pd.DataFrame,
+        y,
+        preprocessor: RidgePreprocessor | None = None,
+    ) -> "RidgeRegressor":
         target = pd.to_numeric(pd.Series(y), errors="coerce").to_numpy(dtype=float)
         if len(X) != target.size:
             raise ValueError("X and y must have the same number of rows")
@@ -176,7 +181,13 @@ class RidgeRegressor:
             raise ValueError("Training targets contain no finite values")
         training_X = X.loc[valid].reset_index(drop=True)
         target = target[valid]
-        transformed = self.preprocessor.fit_transform(training_X)
+        if preprocessor is None:
+            transformed = self.preprocessor.fit_transform(training_X)
+        else:
+            if not preprocessor.fitted_:
+                raise ValueError("A supplied RidgePreprocessor must already be fitted.")
+            self.preprocessor = preprocessor
+            transformed = self.preprocessor.transform(training_X)
         design = self._with_intercept(transformed)
         self.feature_names_ = list(self.preprocessor.output_features_)
         if self.huber_delta is not None:
