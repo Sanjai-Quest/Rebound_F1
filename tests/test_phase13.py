@@ -54,9 +54,14 @@ def test_rollout_mean3_matches_oracle():
     )
     ref1 = np.mean(X_hist[:, -3:, 0], axis=1)
     lap1 = ref1 + delta1
-    synthetic = X_hist[:, 1:, :].copy()
-    synthetic[:, -1, 0] = lap1
-    ref2 = np.mean(synthetic[:, -3:, 0], axis=1)
+    shifted = np.concatenate(
+        [X_hist[:, 1:, :], np.concatenate(
+            [lap1[:, None], np.zeros((2, 14))],
+            axis=1,
+        )[:, None, :]],
+        axis=1,
+    )
+    ref2 = np.mean(shifted[:, -3:, 0], axis=1)
     lap2 = ref2 + delta2
     expected = (lap1 + lap2) / 2.0 - ref1
     assert np.max(np.abs(prediction - expected)) < 1e-12

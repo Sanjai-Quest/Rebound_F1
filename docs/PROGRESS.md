@@ -28,7 +28,8 @@
 | **Phase 10** | Paired race bootstrap, D-005 circuit-prior rule, ridge and Huber ridge | Complete | Full pytest suite: 67 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 11** | Adam, Huber loss, gradient checks, MLP and paired comparisons | Complete | Full pytest suite: 75 passed; final leakage/integrity audit: 10/10 passed |
 | **Phase 12** | Lap-level baselines/ridge, vanilla RNN, rollout and gradient checks | Complete | Full pytest suite: 81 passed; final leakage/integrity audit: 10/10 passed |
-| **Phase 13** | Rollout diagnostics, RNN variants, LSTM and event-sequence check | Complete | Full pytest suite: 83 passed, 2 failing gradient/oracle tests; final leakage/integrity audit: 10/10 passed |
+| **Phase 13** | Rollout diagnostics, RNN variants, LSTM and event-sequence check | Rejected | 83 passed, 2 failing gradient/oracle tests; Phase 13.1 reworks it |
+| **Phase 13.1** | Corrected LSTM gradients and mean3 rollout; complete Phase 13 rerun | Complete | Full pytest suite: 85 passed; leakage/integrity audit: 10/10 passed |
 
 ---
 
@@ -110,6 +111,14 @@
 - LSTM V4 achieved `0.7498 s` on 2024; event-sequence ridge E1 achieved `0.5881 s`, substantially better than the rollout models.
 - [phase13_diagnostics.csv](../results/phase13_diagnostics.csv), [phase13_rnn_variants.csv](../results/phase13_rnn_variants.csv), [phase13_lstm.csv](../results/phase13_lstm.csv), [phase13_event_sequence.csv](../results/phase13_event_sequence.csv), [phase13_predictions_setupB.csv](../results/phase13_predictions_setupB.csv), and [phase13_lstm.md](../reports/phase13_lstm.md) contain the requested outputs.
 - Gate validation: `83 passed, 2 failed`; the failures are a mean3 oracle fixture mismatch and an LSTM finite-difference gradient discrepancy. [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+
+## Phase 13.1 Summary
+
+- [run_phase13.py](../experiments/run_phase13.py) was rerun from scratch after fixing mean3 rollout bookkeeping and LSTM BPTT.
+- The mean3 oracle mismatch was a test-fixture bug: it represented a four-lap shifted history instead of the five-lap sequence used by the real rollout.
+- The LSTM forget-state recurrence and bias weight-decay handling were corrected. Final finite-difference maxima are below `1e-6`.
+- Phase 13.1 reran all RNN variants, LSTM designs, event sequence ridge/LSTM and the no-mandated sequence check.
+- Final gate validation: `85 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
 
 ---
 

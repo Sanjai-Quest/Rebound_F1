@@ -17,6 +17,8 @@
 - CPU only.
 - Never claim a command worked without real output.
 - Do not weaken tests to make them pass.
+- Never edit files in `results/` by hand; every result value must be produced by a script.
+- Never commit while any test fails.
 
 
 ## Model work (D-004)

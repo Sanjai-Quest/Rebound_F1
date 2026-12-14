@@ -139,7 +139,7 @@ class LSTM:
         grad_Wo = np.concatenate([states[-1][1], X_ctx], axis=1).T @ grad_prediction
         grad_bo = np.array([np.sum(grad_prediction)], dtype=float)
         dh = grad_head[:, :self.hidden_units]
-        dc = np.zeros_like(dh)
+        dc_next = np.zeros_like(dh)
         gradients = {
             name: np.zeros_like(value)
             for name, value in self.parameters.items()
@@ -152,13 +152,13 @@ class LSTM:
                 previous_h = states[step - 1][1]
             else:
                 previous_h = np.zeros_like(h)
+            dc = dh * o * (1.0 - np.tanh(c) ** 2)
+            if step + 1 < len(states):
+                dc = dc + dc_next * states[step + 1][4]
+            di = dc * g
             previous_c = np.zeros_like(c)
             if step > 0:
                 previous_c = states[step - 1][2]
-            dc_direct = dh * o * (1.0 - np.tanh(c) ** 2)
-            dc_from_next = dc * f
-            dc = dc_direct + dc_from_next
-            di = dc * g
             df = dc * previous_c
             dg = dc * i
             do = dh * np.tanh(c)
@@ -176,11 +176,12 @@ class LSTM:
                 + dz_g @ self.parameters["Wh_g"].T
                 + dz_o @ self.parameters["Wh_o"].T
             )
+            dc_next = dc
 
         gradients["Wo"] = grad_Wo
         gradients["bo"] = grad_bo
         for name in gradients:
-            if name not in {"bo"}:
+            if name not in {"bo", "b_i", "b_f", "b_g", "b_o"}:
                 gradients[name] += self.weight_decay * self.parameters[name]
         norm = np.sqrt(sum(float(np.sum(g * g)) for g in gradients.values()))
         if norm > 5.0:

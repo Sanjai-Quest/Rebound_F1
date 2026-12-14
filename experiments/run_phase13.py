@@ -54,7 +54,11 @@ def _step_errors(model, preprocessor, X_hist, X_ctx1, X_ctx2, future1, future2, 
     synthetic[:, 0] = lap1
     last_sectors = X_hist[:, -1, 1:4]
     total = np.nansum(last_sectors, axis=1)
-    proportions = np.nan_to_num(last_sectors) / np.where(total > 0, total[:, None], 1.0)
+    proportions = np.nan_to_num(last_sectors) / np.where(
+        (total > 0)[:, None],
+        total[:, None],
+        1.0,
+    )
     synthetic[:, 1:4] = lap1[:, None] * proportions
     synthetic[:, 4] = X_ctx1[:, 0]
     synthetic[:, 5] = X_ctx1[:, 1]
@@ -307,8 +311,17 @@ def main():
         diff_huber = paired_race_bootstrap_diff(y24_events, pred24_by_id, huber, race, n=2000, seed=0)
         ci_low, ci_high = race_bootstrap_ci(y24_events, pred24_by_id, race, n=2000, seed=0)
         lap5_mask = I24["jump_position"].fillna(0).to_numpy(dtype=int) == 5
-        # Lap-level position-5 diagnostics are not reconstructed from rollout.
-        lap5_mae = float("nan")
+        lap_predictions = np.mean(
+            np.vstack([
+                model.predict(X24, C24)
+                for model in models
+            ]),
+            axis=0,
+        )
+        lap_target = y24.copy()
+        if variant in {"V3", "V4"}:
+            lap_target = y24 + X24[:, -1, 0] - np.mean(X24[:, -3:, 0], axis=1)
+        lap5_mae = mae(lap_target[lap5_mask], lap_predictions[lap5_mask])
         variant_rows.append({
             "variant": variant,
             "validation_event_mae": val_mae,
@@ -322,12 +335,6 @@ def main():
         })
     variant_runtime = time.perf_counter() - variant_runtime_start
     variant_table = pd.DataFrame(variant_rows)
-    lap12 = pd.read_csv(RESULTS / "phase12_lap_level.csv")
-    lap5_mae = lap12.loc[
-        (lap12["model"].eq("RNN")) & lap12["group"].eq("jump_5"),
-        "mae",
-    ].iloc[0]
-    variant_table["lap5_mae"] = lap5_mae
 
     simpler = {"V0": 0, "V1": 1, "V3": 2, "V2": 3, "V4": 4}
     best_mae = variant_table["validation_event_mae"].min()
@@ -357,6 +364,22 @@ def main():
         seed_count=5,
     )
     variant_predictions[chosen_variant] = final_pred24
+    lap1_diag, lap2_diag, event_diag, teacher_event_diag = _step_errors(
+        final_models[0],
+        pre,
+        X_hist24,
+        Xc124,
+        Xc224,
+        future1,
+        future2,
+        reference="mean3" if chosen_variant in {"V3", "V4"} else "last",
+    )
+    rnn_diag_mask = diagnostics_df["model"].eq("rollout_rnn")
+    diagnostics_df.loc[rnn_diag_mask, "step1_mae"] = mae(future1, lap1_diag)
+    diagnostics_df.loc[rnn_diag_mask, "step2_mae"] = mae(future2, lap2_diag)
+    diagnostics_df.loc[rnn_diag_mask, "step1_signed_error"] = float(np.mean(lap1_diag - future1))
+    diagnostics_df.loc[rnn_diag_mask, "step2_signed_error"] = float(np.mean(lap2_diag - future2))
+    diagnostics_df.loc[rnn_diag_mask, "teacher_forced_mae"] = mae(y24_events, teacher_event_diag)
 
     variant_table.to_csv(RESULTS / "phase13_rnn_variants.csv", index=False)
 
@@ -380,7 +403,7 @@ def main():
             for decay in (1e-4, 1e-3):
                 seed_models = []
                 seed_validation = []
-                for seed in range(3):
+                for seed in range(5):
                     model = LSTM(
                         hidden_units=hidden,
                         weight_decay=decay,
@@ -470,14 +493,90 @@ def main():
         "mae_2024": mae(y_event24, event_pred),
         "bias": float(np.mean(event_pred - y_event24)),
     })
+    event_validation_races = set(validation_races(set(ridx23["race_id"].astype(str)), "2023", k=5))
+    event_train_mask = ~ridx23["race_id"].astype(str).isin(event_validation_races).to_numpy()
+    event_val_mask = ~event_train_mask
+    event_ctx23 = np.concatenate([Xr1_23, Xr2_23], axis=1)
+    event_ctx24 = np.concatenate([Xr1, Xr2], axis=1)
+    event_pre = SequencePreprocessor(STEP_NAMES, [f"context_{index}" for index in range(event_ctx23.shape[1])])
+    event_pre.fit(Xr_hist23[event_train_mask], event_ctx23[event_train_mask])
+    event_lstm_predictions = []
+    event_lstm_search = []
+    for hidden in (8, 16):
+        for decay in (1e-3, 1e-2):
+            seed_predictions = []
+            seed_maes = []
+            for seed in range(5):
+                model = LSTM(
+                    hidden_units=hidden,
+                    weight_decay=decay,
+                    seed=seed,
+                    loss_type="huber",
+                    max_epochs=100,
+                    patience=10,
+                )
+                model.fit(
+                    Xr_hist23[event_train_mask],
+                    event_ctx23[event_train_mask],
+                    y_event23[event_train_mask],
+                    Xr_hist23[event_val_mask],
+                    event_ctx23[event_val_mask],
+                    y_event23[event_val_mask],
+                    preprocessor=event_pre,
+                )
+                pred_val = model.predict(
+                    Xr_hist23[event_val_mask],
+                    event_ctx23[event_val_mask],
+                )
+                seed_maes.append(mae(y_event23[event_val_mask], pred_val))
+                seed_predictions.append(model.predict(Xr_hist24, event_ctx24))
+            average_val_mae = float(np.mean(seed_maes))
+            event_lstm_search.append({
+                "hidden_units": hidden,
+                "weight_decay": decay,
+                "validation_mae": average_val_mae,
+            })
+            event_lstm_predictions.append((average_val_mae, hidden, decay, np.mean(np.vstack(seed_predictions), axis=0)))
+    _, hidden, decay, event_lstm_pred = min(
+        event_lstm_predictions,
+        key=lambda item: (item[0], item[1], item[2]),
+    )
     event_rows.append({
         "model": "E2_event_lstm",
         "lambda": "N/A",
-        "mae_2024": mae(y_event24, event_pred),
-        "bias": float(np.mean(event_pred - y_event24)),
+        "hidden_units": hidden,
+        "weight_decay": decay,
+        "validation_mae": float(min(event_lstm_search, key=lambda row: (row["validation_mae"], row["hidden_units"], row["weight_decay"]))["validation_mae"]),
+        "mae_2024": mae(y_event24, event_lstm_pred),
+        "bias": float(np.mean(event_lstm_pred - y_event24)),
     })
     event_predictions["event_ridge"] = event_pred
+    event_predictions["event_lstm"] = event_lstm_pred
     pd.DataFrame(event_rows).to_csv(RESULTS / "phase13_event_sequence.csv", index=False)
+
+    no_mandate_data = _lap_data(True)
+    no_mandate_X23, no_mandate_C23, no_mandate_y23, no_mandate_I23, no_mandate_X24, no_mandate_C24, no_mandate_y24, no_mandate_I24, no_mandate_train_mask, no_mandate_val_mask = no_mandate_data
+    no_mandate_pre = _fit_preprocessor(
+        no_mandate_X23[no_mandate_train_mask],
+        no_mandate_C23[no_mandate_train_mask],
+    )
+    _, no_mandate_val_pred, no_mandate_yval, no_mandate_races, no_mandate_pred24, no_mandate_ridx = _rollout_variant(
+        chosen_variant,
+        no_mandate_X23[no_mandate_train_mask],
+        no_mandate_C23[no_mandate_train_mask],
+        no_mandate_y23[no_mandate_train_mask],
+        no_mandate_I23.loc[no_mandate_train_mask].reset_index(drop=True),
+        no_mandate_X23[no_mandate_val_mask],
+        no_mandate_C23[no_mandate_val_mask],
+        no_mandate_y23[no_mandate_val_mask],
+        no_mandate_I23.loc[no_mandate_val_mask].reset_index(drop=True),
+        no_mandate_X24,
+        no_mandate_C24,
+        no_mandate_I24,
+        no_mandate_pre,
+        seed_count=5,
+    )
+    no_mandate_mae = mae(y24_events, no_mandate_pred24)
 
     phase13 = phase12.copy()
     for name, pred in list(variant_predictions.items())[-1:].copy():
@@ -489,6 +588,7 @@ def main():
         phase13[f"lstm_{chosen_variant.lower()}"] = lstm_predictions[f"lstm_{chosen_variant.lower()}"]
     phase13["rnn_variant"] = chosen_pred
     phase13["event_sequence_ridge"] = event_pred
+    phase13["event_sequence_lstm"] = event_lstm_pred
     phase13.to_csv(RESULTS / "phase13_predictions_setupB.csv", index=False)
 
     lines = [
@@ -511,6 +611,12 @@ def main():
         "## Event sequence",
         "",
         pd.DataFrame(event_rows).to_string(index=False),
+        "",
+        "## No-mandated final sequence-model check",
+        "",
+        f"Final chosen variant {chosen_variant}, retrained without 2023 Qatar: "
+        f"{no_mandate_mae:.4f} s MAE on 2024.",
+        "This is the meaningful 2024 no-mandated setting for sequence models.",
         "",
         "## Runtimes",
         "",

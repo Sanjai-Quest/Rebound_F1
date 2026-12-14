@@ -3,7 +3,7 @@ import numpy as np
 from src.models.lstm import LSTM
 
 
-def check_lstm_gradients(model, X_seq, X_ctx, y, eps=1e-6):
+def check_lstm_gradients(model, X_seq, X_ctx, y, eps=1e-5):
     _, analytic = model.loss_and_grad(X_seq, X_ctx, y)
     largest = {}
     for name, parameter in model.parameters.items():
