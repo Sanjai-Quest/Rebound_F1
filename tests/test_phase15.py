@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import experiments.run_phase15 as phase15
 import numpy as np
@@ -19,6 +20,16 @@ EXPECTED_MODELS = {
     "BL-E2": "comparison",
     "BL-RNN": "comparison",
 }
+
+
+def _model_v1_1_split_manifest():
+    text = subprocess.check_output(
+        ["git", "show", "model-v1.1:configs/split_manifest.json"],
+        cwd=phase15.ROOT,
+        text=True,
+        encoding="utf-8",
+    )
+    return json.loads(text)
 
 
 def test_frozen_model_lists_exact_d008_set_and_preserves_hyperparameters():
@@ -47,9 +58,24 @@ def test_frozen_model_lists_exact_d008_set_and_preserves_hyperparameters():
             )
             assert model["hyperparameters"] == source["hyperparameters"]
 
-    split_manifest = json.loads(phase15.SPLIT_PATH.read_text(encoding="utf-8"))
-    assert frozen["split_rules"] == split_manifest["rules"]
+    model_v1_1_split = _model_v1_1_split_manifest()
+    assert frozen["split_rules"] == model_v1_1_split["rules"]
     assert all(model["setupB_saved_model"].startswith("models/setupB/") for model in models.values())
+
+
+def test_current_split_rules_only_change_the_2026_line_from_model_v1_1():
+    model_v1_1_split = _model_v1_1_split_manifest()
+    current_split = json.loads(phase15.SPLIT_PATH.read_text(encoding="utf-8"))
+
+    assert current_split["rules"][:-1] == model_v1_1_split["rules"][:-1]
+    assert current_split["rules"][-1] == (
+        "The owner-run authorized manifest stage populates the 2026 final split; "
+        "agent access remains forbidden."
+    )
+    assert model_v1_1_split["rules"][-1] == (
+        "The 2026 final split is represented as sealed and no 2026 race identifiers "
+        "or data have been inspected."
+    )
 
 
 def test_breakdown_reading_reports_metric_extremes_not_display_order():

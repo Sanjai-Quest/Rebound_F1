@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -399,6 +401,24 @@ def _audit_race_context() -> tuple[bool, str]:
     return checked == 20, f"{checked} sampled 2024 events use only same-race targets completed before prediction time."
 
 
+def _prereg_2026_commit_timestamp() -> datetime:
+    try:
+        result = subprocess.run(
+            ["git", "show", "-s", "--format=%cI", "prereg-2026"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        timestamp = datetime.fromisoformat(result.stdout.strip())
+    except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+        detail = getattr(exc, "stderr", "") or str(exc)
+        raise ValueError(f"Unable to read prereg-2026 commit timestamp: {detail.strip()}") from exc
+    if timestamp.tzinfo is None:
+        raise ValueError("prereg-2026 commit timestamp has no timezone.")
+    return timestamp.astimezone(timezone.utc)
+
+
 def _audit_holdout_guards() -> tuple[bool, str]:
     marker = "data" + "/holdout"
     guard_files = {
@@ -436,9 +456,84 @@ def _audit_holdout_guards() -> tuple[bool, str]:
         if development_paths.str.replace("\\", "/", regex=False).str.contains(marker).any():
             offending.append("download manifest has a holdout path in development-season rows")
     access_log = MANIFESTS / "holdout_access_log.csv"
-    if access_log.exists() and len(pd.read_csv(access_log)) > 0:
-        offending.append("holdout access log is non-empty")
-    return not offending, "; ".join(offending) if offending else "No holdout inputs were accessed; sealed-path references are limited to explicitly guarded pipeline code and manifests."
+    access_log_detail = "Holdout access log: 0 entries."
+    access_summary = "No holdout inputs were accessed."
+    if access_log.exists():
+        entries = pd.read_csv(access_log, dtype=str, keep_default_na=False)
+        required = {"timestamp_utc", "seasons", "stages", "authorization"}
+        missing = sorted(required - set(entries.columns))
+        if missing:
+            offending.append(f"holdout access log is missing columns: {missing}")
+            access_log_detail = f"Holdout access log has invalid schema: {missing}."
+        else:
+            prereg_timestamp = None
+            if not entries.empty:
+                try:
+                    prereg_timestamp = _prereg_2026_commit_timestamp()
+                except ValueError as exc:
+                    offending.append(str(exc))
+            entry_details = []
+            for index, row in entries.iterrows():
+                timestamp_text = row["timestamp_utc"].strip()
+                seasons = [value.strip() for value in row["seasons"].split(",") if value.strip()]
+                stages = [value.strip() for value in row["stages"].split(",") if value.strip()]
+                authorization = row["authorization"].strip()
+                command = ["python", "run_pipeline.py"]
+                if stages:
+                    command.extend(["--stages", *stages])
+                if seasons:
+                    command.extend(["--seasons", *seasons])
+                if authorization:
+                    command.append(authorization)
+                entry_details.append(f"{timestamp_text}: {' '.join(command)}")
+
+                reasons = []
+                if authorization != "--authorize-holdout":
+                    reasons.append("missing --authorize-holdout")
+                if "2026" not in seasons:
+                    reasons.append("does not identify season 2026")
+                try:
+                    timestamp = datetime.fromisoformat(
+                        timestamp_text.replace("Z", "+00:00")
+                    )
+                    if timestamp.tzinfo is None:
+                        reasons.append("timestamp has no timezone")
+                    elif (
+                        prereg_timestamp is not None
+                        and timestamp.astimezone(timezone.utc) <= prereg_timestamp
+                    ):
+                        reasons.append("timestamp is not after prereg-2026")
+                except ValueError:
+                    reasons.append("timestamp is invalid")
+                if reasons:
+                    offending.append(
+                        f"holdout access log entry {index + 1}: {', '.join(reasons)}"
+                    )
+
+            count = len(entries)
+            if count:
+                access_summary = (
+                    "Logged holdout access is authorized and after prereg-2026."
+                )
+            prereg_text = (
+                prereg_timestamp.isoformat()
+                if prereg_timestamp is not None
+                else "unverified"
+            )
+            access_log_detail = (
+                f"Holdout access log: {count} entr{'y' if count == 1 else 'ies'}; "
+                f"prereg-2026={prereg_text}; "
+                + ("; ".join(entry_details) if entry_details else "no entries")
+            )
+    detail = "; ".join(
+        [*offending, access_log_detail]
+        if offending
+        else [
+            f"{access_summary} Sealed-path references are limited to explicitly guarded pipeline code and manifests.",
+            access_log_detail,
+        ]
+    )
+    return not offending, detail
 
 
 def _audit_raw_checksums() -> tuple[bool, str]:

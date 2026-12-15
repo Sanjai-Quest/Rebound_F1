@@ -84,3 +84,11 @@
 **Why.** The first gate compared the modified rebuild with files on disk and failed on rollout_2023.npz X_hist. That comparison can't tell a change in the code apart from small floating-point differences between an old build and a new one (Phase 10 recorded rebuild differences of up to 1.5e-14 in sequence arrays). Comparing old code with new code isolates the change.
 
 **Alternatives not chosen.** Loosening the tolerance against the on-disk files (it would hide a real change if there were one). Rebuilding the on-disk files (they are the inputs model-v1.1 and model-v2 are trained from, and replacing them would break the recipe check in Step 2).
+
+## D-025: Post-test bookkeeping fixes (no change to results)
+
+**Decision.** After the owner-run 2026 steps, one test failed and audit check 9 reported FAIL, and `final-2026` was tagged on that commit. Neither failure involved data, models or predictions. The test compared the model-v1.1 record with split-rule text that the 2026 pipeline support had reworded, and check 9 flagged the authorized, logged holdout access that Phase 18 required. The test now compares against the split rules at tag model-v1.1, and check 9 accepts only authorized holdout access logged after prereg-2026. `final-2026` stays where it is because it's already pushed. `final-2026.1` marks the commit where the full gate passes. The predictions file (SHA-256 08ed84d2…3a7d), the metrics and the verdict are unchanged.
+
+**Why.** The project rule is "never commit while any test fails". The record should show where that slipped and that it was fixed without touching the result.
+
+**Alternatives not chosen.** Moving the pushed `final-2026` tag (rewrites published history). Editing configs/frozen_model.json to match (alters the model-v1.1 record).
