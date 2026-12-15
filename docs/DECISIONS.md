@@ -777,3 +777,13 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 - Does the LSTM rollout beat 0.585 s by more than the CI width on 2024?
 - Does the circuit prior help once 2024 is in the training data (2025 backtest)?
 - How much does the 2026 regulation change (narrower tyres, active aero) move the target itself?
+
+### D-009: Exp2 preprocessing and early stopping (2026-12-15)
+- **Chose:** Preprocessing statistics are fit on all exp2 training rows (2023 + 2024), never on 2025. Phase 15 first fit them on 2023 only, reading "no cross-season preprocessing" as forbidding pooled training seasons. That rule exists to stop evaluation leakage, and pooling two training seasons doesn't leak anything.
+- **Rejected:** A 2023-only fit, because it scales 2024 training rows with another season's statistics and is inconsistent with B1's pooled median.
+- **Early stopping:** Early stopping uses a race-disjoint holdout of the last five 2024 races (United States, Mexico City, Las Vegas, Qatar, Abu Dhabi); preprocessors for early-stopped models are fit on the remaining training rows only, so the stopping races never inform scaling.
+- `model-v1` is kept as a historical tag; `model-v1.1` is the freeze used for the 2025 backtest.
+
+### D-010: Nine-model frozen set (2026-12-15)
+- **Chose:** The frozen set is exactly the nine models listed in the Phase 15 role table: Huber ridge, B1 median, MLP, E1 event ridge, E2 event LSTM, RNN V4 rollout, LSTM V4 rollout, BL-E2 and BL-RNN.
+- **Reason:** The Phase 15 prompt's count of ten was incorrect; no model was added to fill the count.

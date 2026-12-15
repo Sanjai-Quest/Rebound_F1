@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 15 â€” Model-v1 Freeze, 2024 Error Analysis and Exp2 Training (**Gate passed**)
+- **Current Phase:** Phase 15.1 â€” Corrected Model-v1.1 Freeze (**Gate ready; awaiting student approval**)
 - **Next Phase:** Awaiting the approved next-phase prompt
-- **Last Updated:** 2026-12-14
+- **Last Updated:** 2026-12-15
 
 ---
 
@@ -33,6 +33,7 @@
 | **Phase 13.5** | PyTorch reference checks, model X-ray and sensitivity | Complete | Rebuilt sensitivity and prediction-match outputs in Phase 14; full pytest suite: 94 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 14** | X-ray fix-ups, saved models, blend test and freeze proposal | Complete (proposal only) | Computed torch reference; saved Setup B configs; BL-RNN proposed by pre-registered rule; full pytest suite: 94 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 15** | D-008 headline override, 2024 error analysis, model-v1 freeze and exp2 training | Complete | Huber ridge headline; exactly 9 models per student correction; exp2 trained from 2023/2024 only; full pytest suite: 98 passed; leakage/integrity audit: 10/10 passed |
+| **Phase 15.1** | Corrected preprocessing fit rows, exp2 freeze manifest, 2024 error-report fix-ups | Gate ready | Nine exp2 models retrained; full pytest suite: 103 passed; 2023/2024-scoped integrity audit: 10/10 passed; no 2025 data files opened |
 
 ---
 
@@ -147,6 +148,14 @@
 - The ten largest errors, all five error breakdowns, ten calibration deciles, and four labelled figures are generated in [phase15_error_analysis.md](../reports/phase15_error_analysis.md) and its linked outputs.
 - All nine exp2 models were trained using only the 2023/2024 training inputs, with validation on the last five 2024 races for neural models. Imputation/scaling statistics were fit on 2023 only. Final fit times (s): Huber ridge `0.03`, B1 `<0.01`, MLP `1.17`, E1 `0.01`, E2 `1.93`, RNN V4 `20.74`, LSTM V4 `152.38`, BL-E2 `<0.01`, BL-RNN `<0.01`.
 - The exp2 loader regression test forbids 2025/holdout seasons; no 2025 event, target or feature table was loaded or scored. Final gate validation: `98 passed`; [audit.py](../src/validation/audit.py) reports `10/10` checks passing.
+
+## Phase 15.1 Summary
+
+- D-009 and D-010 are recorded in [DECISIONS.md](./DECISIONS.md). The nine exp2 models were retrained with fixed hyperparameters; transforms use the exact training rows, and early-stopped models exclude the five held-out 2024 races from preprocessing fits.
+- [MANIFEST.json](../models/exp2/MANIFEST.json) records per-model SHA-256 hashes, training seasons, fit-row counts, stopping methods and training times. Blend configs identify their exp2 component weights. Total weight payload: `213,256` bytes.
+- [phase15_error_analysis.md](../reports/phase15_error_analysis.md) now ranks only groups with n >= 20, lists smaller groups separately, includes the yellow-window comparison, and prints every negative out-lap's full prior-stint lap/flag list.
+- Setup B reproduction differences against its saved 2024 prediction CSV: Huber `6.661338147750939e-16`; five-seed MLP mean `8.881784197001252e-16`. Seed 0 alone differs from that ensemble column by `1.265712533629352`.
+- Full pytest suite: `103 passed`. The stock audit reads 2025 files, so it was run with its season scope restricted to 2023/2024; all `10/10` checks passed, including SHA-256 checks for those seasons. No 2025 data files were opened or generated.
 
 ---
 

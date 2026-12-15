@@ -13,8 +13,11 @@
     "preprocessor": null,
     "weights_file": "weights.npz"
   },
-  "current_commit_hash": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
-  "date": "2026-12-14",
+  "best_epochs_by_seed": {},
+  "current_commit_hash": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
+  "date": "2026-12-15",
+  "early_stopping_method": "not applicable",
+  "early_stopping_races_2024": [],
   "early_stopping_used": false,
   "exp2_model_path": "models/exp2/E1_event_ridge",
   "exp2_retraining_recipe": "Fit on the 2023 + 2024 common training sets using the exact Setup B alpha/lambda; no retuning or early stopping.",
@@ -115,12 +118,13 @@
     "context_18",
     "context_19"
   ],
-  "frozen_on": "2026-12-14",
-  "git_commit": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "frozen_on": "2026-12-15",
+  "git_commit": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
   "hyperparameters": {
     "alpha": 100.0
   },
   "name": "E1 event ridge",
+  "preprocessing_fit_rows_by_season": {},
   "role": "comparison",
   "seeds": [],
   "setupB_saved_model": "models/setupB/E1_event_ridge",
@@ -178,7 +182,7 @@
     "2023",
     "2024"
   ],
-  "training_time_seconds": 0.013986400001158472,
+  "training_time_seconds": 0.008060000000114087,
   "validation_races_2024": [
     "2024_united_states_grand_prix",
     "2024_mexico_city_grand_prix",
@@ -186,5 +190,5 @@
     "2024_qatar_grand_prix",
     "2024_abu_dhabi_grand_prix"
   ],
-  "version": "model-v1"
+  "version": "model-v1.1"
 }

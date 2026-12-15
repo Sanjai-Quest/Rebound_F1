@@ -218,8 +218,23 @@
     },
     "weights_file": "weights.npz"
   },
-  "current_commit_hash": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
-  "date": "2026-12-14",
+  "best_epochs_by_seed": {
+    "0": 5,
+    "1": 3,
+    "2": 3,
+    "3": 7,
+    "4": 3
+  },
+  "current_commit_hash": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
+  "date": "2026-12-15",
+  "early_stopping_method": "race-disjoint last-five-races-of-2024 holdout",
+  "early_stopping_races_2024": [
+    "2024_united_states_grand_prix",
+    "2024_mexico_city_grand_prix",
+    "2024_las_vegas_grand_prix",
+    "2024_qatar_grand_prix",
+    "2024_abu_dhabi_grand_prix"
+  ],
   "early_stopping_used": true,
   "exp2_model_path": "models/exp2/LSTM_V4_rollout",
   "exp2_retraining_recipe": "Train on the 2023 + 2024 common sets, with early stopping and validation on the last 5 races of 2024 by date, using the same hyperparameters and seeds.",
@@ -250,8 +265,8 @@
     "laps_since_prev_step",
     "track_temp_asof_prev_lap"
   ],
-  "frozen_on": "2026-12-14",
-  "git_commit": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "frozen_on": "2026-12-15",
+  "git_commit": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
   "hyperparameters": {
     "hidden_units": 16,
     "loss_type": "mse",
@@ -260,6 +275,10 @@
     "weight_decay": 0.001
   },
   "name": "LSTM V4 rollout",
+  "preprocessing_fit_rows_by_season": {
+    "2023": 13818,
+    "2024": 13114
+  },
   "role": "comparison",
   "seeds": [
     0,
@@ -320,7 +339,7 @@
     "2023",
     "2024"
   ],
-  "training_time_seconds": 152.3756085999994,
+  "training_time_seconds": 159.5861483000001,
   "validation_races_2024": [
     "2024_united_states_grand_prix",
     "2024_mexico_city_grand_prix",
@@ -328,5 +347,5 @@
     "2024_qatar_grand_prix",
     "2024_abu_dhabi_grand_prix"
   ],
-  "version": "model-v1"
+  "version": "model-v1.1"
 }

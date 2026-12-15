@@ -1,0 +1,189 @@
+{
+  "frozen_on": "2026-12-15",
+  "models": [
+    {
+      "config_sha256": "f1fb3b53e819f3eeecf0d58c0a86315c3dd4788b99400fb7a809abba4b29c562",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races_2024": [],
+      "name": "Huber ridge",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 441
+      },
+      "role": "headline",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 0.10724840000011682,
+      "weights_sha256": "8d13af7df287bab39d2dfdbefc0c6423812133f516129d1b1a0e885ac173f341"
+    },
+    {
+      "config_sha256": "d4bbae6e4fecd21b253a561ac54364f967eb9178849826af0e292b3c9383b050",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races_2024": [],
+      "name": "B1",
+      "preprocessing_fit_rows": {},
+      "role": "reference",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 9.829999999055872e-05,
+      "weights_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    {
+      "config_sha256": "c3a0830b7bcee6390f83390437c828a90d48f318272bf9f9b1fb5ce499114683",
+      "early_stopping_method": "race-disjoint last-five-races-of-2024 holdout",
+      "early_stopping_races_2024": [
+        "2024_united_states_grand_prix",
+        "2024_mexico_city_grand_prix",
+        "2024_las_vegas_grand_prix",
+        "2024_qatar_grand_prix",
+        "2024_abu_dhabi_grand_prix"
+      ],
+      "name": "MLP",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 362
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 2.264222000000018,
+      "weights_sha256": "f6850741411daccc30be0c680469d5cd1cb6c105d4efb2cdafa897e75ad039ba"
+    },
+    {
+      "config_sha256": "a3bcded7de6021a65747922d66914985fa678c5ff8374a6c60b3f8dc809c59ac",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races_2024": [],
+      "name": "E1 event ridge",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 0.008060000000114087,
+      "weights_sha256": "fbc9e081283183dddd616de47363927259a7246689ec9babb07d05fb8bb5da36"
+    },
+    {
+      "config_sha256": "4cbb26eda33916c034a866b7ef309cfbffe47372f2d28b62f798a13450d002f5",
+      "early_stopping_method": "race-disjoint last-five-races-of-2024 holdout",
+      "early_stopping_races_2024": [
+        "2024_united_states_grand_prix",
+        "2024_mexico_city_grand_prix",
+        "2024_las_vegas_grand_prix",
+        "2024_qatar_grand_prix",
+        "2024_abu_dhabi_grand_prix"
+      ],
+      "name": "E2 event LSTM",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 362
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 1.5868052999999236,
+      "weights_sha256": "5f3ffd0fa32eac1f5c7166c4ad0356435c382bf59a88cdc52a04d35a00bed122"
+    },
+    {
+      "config_sha256": "d49eff6610011ca14dae0fb5acee3fce4104ab07d5acba09098cf10a385ea081",
+      "early_stopping_method": "race-disjoint last-five-races-of-2024 holdout",
+      "early_stopping_races_2024": [
+        "2024_united_states_grand_prix",
+        "2024_mexico_city_grand_prix",
+        "2024_las_vegas_grand_prix",
+        "2024_qatar_grand_prix",
+        "2024_abu_dhabi_grand_prix"
+      ],
+      "name": "RNN V4 rollout",
+      "preprocessing_fit_rows": {
+        "2023": 13818,
+        "2024": 13114
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 27.019360600000027,
+      "weights_sha256": "3f70536c09c7d2f2c5c34e2744c0a3b65b853976e997372d04912e8a5f26da2a"
+    },
+    {
+      "config_sha256": "1e22b1503990f0f0634c9cc06f8d5b49aeb5bbbeb10692162b554d0ea4893da6",
+      "early_stopping_method": "race-disjoint last-five-races-of-2024 holdout",
+      "early_stopping_races_2024": [
+        "2024_united_states_grand_prix",
+        "2024_mexico_city_grand_prix",
+        "2024_las_vegas_grand_prix",
+        "2024_qatar_grand_prix",
+        "2024_abu_dhabi_grand_prix"
+      ],
+      "name": "LSTM V4 rollout",
+      "preprocessing_fit_rows": {
+        "2023": 13818,
+        "2024": 13114
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 159.5861483000001,
+      "weights_sha256": "b9d52ce2764069325f27499d04bf2c5ad6c9756e22d02e52bf0342c3429859f2"
+    },
+    {
+      "blend_weight": 0.5,
+      "component_models": [
+        "HuberRidge",
+        "E2_event_lstm"
+      ],
+      "component_weights_paths": [
+        "models/exp2/HuberRidge/weights.npz",
+        "models/exp2/E2_event_lstm/weights.npz"
+      ],
+      "config_sha256": "7d22947a9283933ee45987ea335cd6d07f8643762ce63ba0be8e877ed6d27d14",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races_2024": [],
+      "name": "BL-E2",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 0.0001029000000016822,
+      "weights_sha256": "a5573fa1e3fc68ae65b7a1f9bd620fcd6061eff4c29ca3ad835ac16d41ab593d"
+    },
+    {
+      "blend_weight": 0.5,
+      "component_models": [
+        "HuberRidge",
+        "RNN_V4_rollout"
+      ],
+      "component_weights_paths": [
+        "models/exp2/HuberRidge/weights.npz",
+        "models/exp2/RNN_V4_rollout/weights.npz"
+      ],
+      "config_sha256": "e34b3234eafc7e8ab9e2dc21ce1cbff774f15ffa894104a24a221ed108e26123",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races_2024": [],
+      "name": "BL-RNN",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024"
+      ],
+      "training_time_seconds": 0.00013209999997343402,
+      "weights_sha256": "a5573fa1e3fc68ae65b7a1f9bd620fcd6061eff4c29ca3ad835ac16d41ab593d"
+    }
+  ],
+  "version": "model-v1.1"
+}

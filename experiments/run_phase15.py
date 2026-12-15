@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from datetime import date
+import hashlib
 from pathlib import Path
 
 import matplotlib
@@ -44,13 +45,14 @@ from src.models.train_utils import validation_races
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "reports" / "figures"
 REPORT = ROOT / "reports" / "phase15_error_analysis.md"
+OUTLAP_AUDIT = RESULTS / "phase15_negative_outlaps.csv"
 PROPOSAL_PATH = ROOT / "configs" / "frozen_model_proposal.json"
 FROZEN_PATH = ROOT / "configs" / "frozen_model.json"
 SPLIT_PATH = ROOT / "configs" / "split_manifest.json"
 SETUPB = ROOT / "models" / "setupB"
 EXP2 = ROOT / "models" / "exp2"
 TRAINING_SEASONS = ("2023", "2024")
-FROZEN_ON = "2026-12-14"
+FROZEN_ON = "2026-12-15"
 PERMUTATION_REPEATS = 30
 PERMUTATION_SEED = 1508
 EXP2_DIRECTORIES = {
@@ -199,7 +201,7 @@ def build_frozen_model(
         "ridge by +0.045 s [+0.017, +0.075]. Both blends remain comparisons."
     )
     frozen = {
-        "version": "model-v1",
+        "version": "model-v1.1",
         "frozen_on": frozen_on,
         "current_commit_hash": current_commit or _git_commit(),
         "d008_note": note,
@@ -398,6 +400,14 @@ def _yellow_group(value) -> str:
     return "yes" if float(value) >= 0.5 else "no"
 
 
+def _flag(value) -> bool:
+    if pd.isna(value):
+        return False
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    return str(value).strip().lower() in {"true", "1", "yes"}
+
+
 def _circuit_name(race_id: str) -> str:
     parts = str(race_id).split("_", 1)
     name = parts[1] if len(parts) == 2 else str(race_id)
@@ -534,6 +544,94 @@ def top_errors(frame: pd.DataFrame, X: pd.DataFrame, count: int = 10) -> pd.Data
     return pd.DataFrame(rows)
 
 
+def negative_outlap_audit() -> tuple[pd.DataFrame, dict[str, list[dict]]]:
+    X, _, meta = load_event_features("2024", common_only=False)
+    negative = X["out_lap_vs_prev_mean_s"].notna() & X["out_lap_vs_prev_mean_s"].lt(0)
+    events = pd.concat(
+        [meta.loc[negative].reset_index(drop=True), X.loc[negative].reset_index(drop=True)],
+        axis=1,
+    )
+    canonical = pd.read_csv(
+        ROOT / "data" / "processed" / "canonical_laps_2024.csv",
+        low_memory=False,
+    )
+    canonical["lap_number"] = pd.to_numeric(canonical["lap_number"], errors="coerce")
+    canonical["stint_number"] = pd.to_numeric(canonical["stint_number"], errors="coerce")
+    canonical["lap_time_seconds"] = pd.to_numeric(
+        canonical["lap_time_seconds"],
+        errors="coerce",
+    )
+    detail: dict[str, list[dict]] = {}
+    rows = []
+    for event in events.itertuples(index=False):
+        event_id = str(event.event_id)
+        race_id = str(event.race_id)
+        driver_id = str(event.driver_id)
+        pit_in_lap = int(event.pit_in_lap)
+        driver_laps = canonical.loc[
+            canonical["race_id"].astype(str).eq(race_id)
+            & canonical["driver_id"].astype(str).eq(driver_id)
+        ].copy()
+        pit_row = driver_laps.loc[driver_laps["lap_number"].eq(pit_in_lap)]
+        if pit_row.empty:
+            raise ValueError(f"No canonical pit-in lap found for {event_id}.")
+        stint_number = pit_row.iloc[0]["stint_number"]
+        stint_laps = driver_laps.loc[
+            driver_laps["stint_number"].eq(stint_number)
+            & driver_laps["lap_number"].le(pit_in_lap)
+        ].sort_values("lap_number", kind="mergesort")
+        if stint_laps.empty:
+            raise ValueError(f"No previous-stint laps found for {event_id}.")
+        lap_records = []
+        for lap in stint_laps.itertuples(index=False):
+            flags = []
+            if _flag(lap.has_sc_or_vsc):
+                flags.append("SC/VSC")
+            if _flag(lap.has_yellow):
+                flags.append("yellow")
+            if _flag(lap.has_red):
+                flags.append("red")
+            lap_records.append({
+                "lap_number": int(lap.lap_number),
+                "lap_time_seconds": (
+                    float(lap.lap_time_seconds)
+                    if pd.notna(lap.lap_time_seconds)
+                    else None
+                ),
+                "track_status_raw": (
+                    str(lap.track_status_raw)
+                    if pd.notna(lap.track_status_raw)
+                    else "unknown"
+                ),
+                "flags": flags,
+            })
+            rows.append({
+                "event_id": event_id,
+                "race_id": race_id,
+                "driver_id": driver_id,
+                "out_lap_vs_prev_mean_s": float(event.out_lap_vs_prev_mean_s),
+                "pit_in_lap": pit_in_lap,
+                "prior_stint_lap": int(lap.lap_number),
+                "prior_stint_lap_time_s": (
+                    float(lap.lap_time_seconds)
+                    if pd.notna(lap.lap_time_seconds)
+                    else np.nan
+                ),
+                "track_status_raw": (
+                    str(lap.track_status_raw)
+                    if pd.notna(lap.track_status_raw)
+                    else "unknown"
+                ),
+                "has_sc_or_vsc": _flag(lap.has_sc_or_vsc),
+                "has_yellow": _flag(lap.has_yellow),
+                "has_red": _flag(lap.has_red),
+            })
+        detail[event_id] = lap_records
+    result = pd.DataFrame(rows)
+    result.to_csv(OUTLAP_AUDIT, index=False)
+    return events, detail
+
+
 def _write_figures(
     permutation: pd.DataFrame,
     breakdown: pd.DataFrame,
@@ -562,7 +660,9 @@ def _write_figures(
     fig.savefig(FIGURES / "phase15_permutation.png", dpi=160)
     plt.close(fig)
 
-    circuits = breakdown.loc[breakdown["dimension"].eq("circuit")].copy()
+    circuits = breakdown.loc[
+        breakdown["dimension"].eq("circuit") & breakdown["n"].ge(20)
+    ].copy()
     x = np.arange(len(circuits))
     width = 0.25
     fig, axis = plt.subplots(figsize=(15, 6))
@@ -634,6 +734,7 @@ def run_error_analysis() -> dict:
     breakdown = error_breakdown(frame, loaded["X"])
     calibration = calibration_table(frame)
     errors = top_errors(frame, loaded["X"])
+    negative_outlaps, negative_outlap_laps = negative_outlap_audit()
     permutation.to_csv(RESULTS / "phase15_permutation.csv", index=False)
     breakdown.to_csv(RESULTS / "phase15_error_breakdown.csv", index=False)
     calibration.to_csv(RESULTS / "phase15_calibration.csv", index=False)
@@ -645,6 +746,8 @@ def run_error_analysis() -> dict:
         "breakdown": breakdown,
         "calibration": calibration,
         "top_errors": errors,
+        "negative_outlaps": negative_outlaps,
+        "negative_outlap_laps": negative_outlap_laps,
     }
 
 
@@ -729,6 +832,8 @@ def _training_config(
     validation_races_2024: list[str],
     early_stopping_used: bool,
     elapsed_seconds: float,
+    preprocessing_fit_rows: dict[str, int],
+    best_epochs_by_seed: dict[str, int] | None = None,
 ) -> dict:
     entry = copy.deepcopy(
         next(model for model in frozen_model["models"] if model["name"] == model_name)
@@ -741,6 +846,19 @@ def _training_config(
         "training_races_by_season": training_races,
         "validation_races_2024": list(validation_races_2024),
         "early_stopping_used": bool(early_stopping_used),
+        "early_stopping_method": (
+            "race-disjoint last-five-races-of-2024 holdout"
+            if early_stopping_used
+            else "not applicable"
+        ),
+        "early_stopping_races_2024": (
+            list(validation_races_2024) if early_stopping_used else []
+        ),
+        "best_epochs_by_seed": best_epochs_by_seed or {},
+        "preprocessing_fit_rows_by_season": {
+            season: int(count)
+            for season, count in preprocessing_fit_rows.items()
+        },
         "training_time_seconds": float(elapsed_seconds),
         "date": frozen_model["frozen_on"],
         "git_commit": frozen_model["current_commit_hash"],
@@ -751,6 +869,20 @@ def _training_config(
             "statistic": "2023 + 2024 common-set target median",
         }
     elif model_name in {"BL-E2", "BL-RNN"}:
+        component_names = (
+            ["HuberRidge", "E2_event_lstm"]
+            if model_name == "BL-E2"
+            else ["HuberRidge", "RNN_V4_rollout"]
+        )
+        entry["component_models"] = component_names
+        entry["component_model_paths"] = [
+            f"models/exp2/{component}" for component in component_names
+        ]
+        entry["component_weights_paths"] = [
+            f"models/exp2/{component}/weights.npz"
+            for component in component_names
+        ]
+        entry["blend_weight"] = float(entry["blend_weight"])
         entry["hyperparameters"] = {
             "ridge_component": "Huber ridge",
             "sequence_component": (
@@ -771,6 +903,8 @@ def _save_exp2_model(
     early_stopping_used: bool,
     elapsed_seconds: float,
     prediction_check: tuple | None = None,
+    preprocessing_fit_rows: dict[str, int] | None = None,
+    best_epochs_by_seed: dict[str, int] | None = None,
 ) -> None:
     metadata = _training_config(
         frozen_model,
@@ -779,6 +913,8 @@ def _save_exp2_model(
         validation_races_2024,
         early_stopping_used,
         elapsed_seconds,
+        preprocessing_fit_rows or {},
+        best_epochs_by_seed,
     )
     path = EXP2 / EXP2_DIRECTORIES[model_name]
     save_model(model, preprocessor, metadata, path)
@@ -788,6 +924,33 @@ def _save_exp2_model(
         actual = loaded.predict(*inputs) if isinstance(inputs, tuple) else loaded.predict(inputs)
         if not np.allclose(actual, expected, rtol=0.0, atol=1e-12):
             raise AssertionError(f"Exp2 {model_name} does not round-trip its predictions.")
+
+
+def load_exp2_blend_components(blend_name: str) -> dict[str, object]:
+    if blend_name not in {"BL-E2", "BL-RNN"}:
+        raise ValueError(f"Not a frozen blend: {blend_name}")
+    path = EXP2 / EXP2_DIRECTORIES[blend_name]
+    config = _read_json(path / "config.json")
+    component_names = config.get("component_models")
+    if not isinstance(component_names, list) or len(component_names) != 2:
+        raise ValueError(f"{blend_name} must name exactly two exp2 components.")
+    components = {}
+    for component_name in component_names:
+        component_path = EXP2 / component_name
+        if not (component_path / "config.json").is_file():
+            raise FileNotFoundError(f"Missing exp2 blend component: {component_path}")
+        if not (component_path / "weights.npz").is_file():
+            raise FileNotFoundError(f"Missing exp2 component weights: {component_path}")
+        components[component_name] = load_model(component_path)
+    if config.get("component_model_paths") != [
+        f"models/exp2/{name}" for name in component_names
+    ]:
+        raise ValueError(f"{blend_name} component paths do not match its component names.")
+    if config.get("component_weights_paths") != [
+        f"models/exp2/{name}/weights.npz" for name in component_names
+    ]:
+        raise ValueError(f"{blend_name} component weights do not match its component names.")
+    return components
 
 
 def _validation_mask(seasons: np.ndarray, races: np.ndarray, validation: list[str]) -> tuple[np.ndarray, np.ndarray]:
@@ -831,7 +994,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
     started = time.perf_counter()
     huber_config = next(model for model in frozen_model["models"] if model["name"] == "Huber ridge")
     huber_hp = huber_config["hyperparameters"]
-    huber_preprocessor = RidgePreprocessor().fit(inputs["2023"]["event"][0])
+    huber_preprocessor = RidgePreprocessor().fit(events_X)
     huber = HuberRidgeRegressor(
         alpha=float(huber_hp["alpha"]),
         delta=float(huber_hp["delta"]),
@@ -847,6 +1010,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         False,
         huber_elapsed,
         (events_X.iloc[:12], huber.predict(events_X.iloc[:12])),
+        {"2023": int(np.sum(event_seasons == "2023")), "2024": int(np.sum(event_seasons == "2024"))},
     )
 
     started = time.perf_counter()
@@ -862,11 +1026,14 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         False,
         b1_elapsed,
         (events_X.iloc[:12], b1.predict(events_X.iloc[:12])),
+        {},
     )
 
     started = time.perf_counter()
     mlp_attributes = _source_attributes("MLP")
-    mlp_preprocessor = RidgePreprocessor().fit(inputs["2023"]["event"][0])
+    mlp_preprocessor = RidgePreprocessor().fit(
+        events_X.loc[event_train_mask].reset_index(drop=True)
+    )
     mlp_models = []
     mlp_config = next(model for model in frozen_model["models"] if model["name"] == "MLP")
     for seed in mlp_config["seeds"]:
@@ -894,6 +1061,11 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         True,
         mlp_elapsed,
         (events_X.iloc[:12], mlp_prediction),
+        {
+            "2023": int(np.sum(event_train_mask & (event_seasons == "2023"))),
+            "2024": int(np.sum(event_train_mask & (event_seasons == "2024"))),
+        },
+        {str(model.seed): int(model.history.best_epoch) for model in mlp_models},
     )
 
     X_hist, X_ctx1, X_ctx2, _, _, rollout_y, rollout_index, rollout_seasons = _concat_rollout_data(inputs)
@@ -926,14 +1098,12 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         False,
         e1_elapsed,
         ((X_hist[:12], X_context[:12]), e1.predict(X_hist[:12], X_context[:12])),
+        {},
     )
 
     event_context_names = [f"context_{index}" for index in range(X_context.shape[1])]
     e2_preprocessor = SequencePreprocessor(STEP_NAMES, event_context_names)
-    e2_preprocessor.fit(
-        X_hist[rollout_seasons == "2023"],
-        X_context[rollout_seasons == "2023"],
-    )
+    e2_preprocessor.fit(X_hist[rollout_train_mask], X_context[rollout_train_mask])
     e2_attributes = _source_attributes("E2_event_lstm")
     e2_config = next(model for model in frozen_model["models"] if model["name"] == "E2 event LSTM")
     e2_models = []
@@ -965,6 +1135,11 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         True,
         e2_elapsed,
         ((X_hist[:12], X_context[:12]), e2_prediction),
+        {
+            "2023": int(np.sum(rollout_train_mask & (rollout_seasons == "2023"))),
+            "2024": int(np.sum(rollout_train_mask & (rollout_seasons == "2024"))),
+        },
+        {str(model.seed): int(model.history.best_epoch) for model in e2_models},
     )
 
     X_seq, X_seq_context, seq_y, seq_index, seq_seasons = _concat_sequence_data(inputs)
@@ -979,7 +1154,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
 
     def fit_rollout_ensemble(model_name: str, setup_name: str, constructor):
         preprocessor = SequencePreprocessor(STEP_NAMES, CONTEXT_NAMES)
-        preprocessor.fit(X_seq[seq_seasons == "2023"], X_seq_context[seq_seasons == "2023"])
+        preprocessor.fit(X_seq[seq_train_mask], X_seq_context[seq_train_mask])
         attributes = _source_attributes(setup_name)
         config = next(model for model in frozen_model["models"] if model["name"] == model_name)
         models = []
@@ -1029,6 +1204,11 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             True,
             elapsed,
             ((sample_seq, sample_ctx), expected),
+            {
+                "2023": int(np.sum(seq_train_mask & (seq_seasons == "2023"))),
+                "2024": int(np.sum(seq_train_mask & (seq_seasons == "2024"))),
+            },
+            {str(model.seed): int(model.history.best_epoch) for model in models},
         )
         return models, preprocessor, elapsed
 
@@ -1061,7 +1241,9 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             validation,
             False,
             elapsed,
+            preprocessing_fit_rows={},
         )
+        load_exp2_blend_components(blend_name)
 
     timing_frame = pd.DataFrame(timings)
     timing_frame.to_csv(RESULTS / "phase15_exp2_training_times.csv", index=False)
@@ -1069,6 +1251,60 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
     if timing_frame["model"].tolist() != expected_names:
         raise AssertionError("Training-time output does not cover the frozen set in order.")
     return timing_frame
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_exp2_manifest() -> dict:
+    frozen_model = _read_json(FROZEN_PATH)
+    entries = []
+    for model in frozen_model["models"]:
+        directory = EXP2 / EXP2_DIRECTORIES[model["name"]]
+        config_path = directory / "config.json"
+        weights_path = directory / "weights.npz"
+        if not config_path.is_file() or not weights_path.is_file():
+            raise FileNotFoundError(f"Incomplete exp2 model artifact: {directory}")
+        config = _read_json(config_path)
+        entry = {
+            "name": model["name"],
+            "role": model["role"],
+            "weights_sha256": _sha256(weights_path),
+            "config_sha256": _sha256(config_path),
+            "training_seasons": list(config["training_seasons"]),
+            "preprocessing_fit_rows": config["preprocessing_fit_rows_by_season"],
+            "early_stopping_method": config["early_stopping_method"],
+            "early_stopping_races_2024": config["early_stopping_races_2024"],
+            "training_time_seconds": float(config["training_time_seconds"]),
+        }
+        if model["name"] in {"BL-E2", "BL-RNN"}:
+            entry["component_models"] = list(config["component_models"])
+            entry["component_weights_paths"] = list(config["component_weights_paths"])
+            entry["blend_weight"] = float(config["blend_weight"])
+        entries.append(entry)
+    manifest = {
+        "version": frozen_model["version"],
+        "frozen_on": frozen_model["frozen_on"],
+        "models": entries,
+    }
+    manifest_path = EXP2 / "MANIFEST.json"
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    return manifest
+
+
+def exp2_weight_size_bytes() -> int:
+    return sum(
+        (EXP2 / directory / "weights.npz").stat().st_size
+        for directory in EXP2_DIRECTORIES.values()
+    )
 
 
 def _markdown_table(frame: pd.DataFrame) -> str:
@@ -1138,7 +1374,7 @@ def write_report(
         "std_mae_increase_s",
     ]].copy()
     lines = [
-        "# Phase 15: Model-v1 Freeze and 2024 Error Analysis",
+        "# Phase 15.1: Corrected Model-v1.1 Freeze and 2024 Error Analysis",
         "",
         "## D-008 and the frozen set",
         "",
@@ -1151,9 +1387,9 @@ def write_report(
         "",
         "Every neural model uses the Setup B hyperparameters and seeds; Huber ridge and "
         "E1 retain their Setup B alpha values without retuning. Imputation/scaling "
-        "statistics are fit on 2023 only, then applied to 2023/2024; neural weights use "
-        "2023 plus 2024 excluding the last-five-race validation set. The complete manifest "
-        "is in [frozen_model.json](../configs/frozen_model.json).",
+        "statistics are fit on the exact fit rows for each model, excluding the last-five-race "
+        "validation set for early-stopped models. The complete manifest is in "
+        "[frozen_model.json](../configs/frozen_model.json).",
         "",
         "## 2024 Setup B prediction alignment",
         "",
@@ -1183,19 +1419,23 @@ def write_report(
         "on that feature group. Old-stint information has the clearest impact, while "
         "permuting pit/out-lap and weather fields changes MAE little on average.",
         "",
-        "## 2024 error breakdown",
+        "## Highest-MAE groups (n >= 20)",
         "",
     ])
     dimension_titles = [
-        ("compound_transition", "Compound transition (groups with n >= 15)"),
-        ("circuit", "Circuit (sorted by Huber ridge MAE)"),
+        ("compound_transition", "Compound transition"),
+        ("circuit", "Circuit"),
         ("old_tyre_age", "Old tyre age"),
         ("pit_lap", "Pit-in lap"),
         ("pit_window_yellow", "Pit-window yellow"),
     ]
     for dimension, title in dimension_titles:
         subset = breakdown.loc[breakdown["dimension"].eq(dimension)].copy()
-        display = subset[[
+        ranked = subset.loc[subset["n"].ge(20)].sort_values(
+            "huber_ridge_mae_s",
+            ascending=False,
+        )
+        display = ranked[[
             "group",
             "n",
             "huber_ridge_mae_s",
@@ -1217,19 +1457,72 @@ def write_report(
             "",
             _markdown_table(display),
             "",
-            _breakdown_reading(subset),
+            _breakdown_reading(ranked),
             "",
         ])
         if dimension == "circuit":
             lines.extend([
                 "![Error by circuit](figures/phase15_error_by_circuit.png)",
                 "",
-                "The grouped bars compare MAE in seconds for Huber ridge, B1 and E2; circuit "
-                "tick labels include each event count, and the chart covers the same "
-                f"n={len(frame)} common-set events. Monaco has the highest Huber error, "
-                "but its six events make that circuit estimate relatively uncertain.",
+                "The grouped bars compare MAE in seconds for Huber ridge, B1 and E2; only "
+                "circuits with n >= 20 are ranked, and tick labels show each circuit's "
+                f"event count. The common set contains n={len(frame)} events overall.",
                 "",
             ])
+
+    too_small = breakdown.loc[breakdown["n"].lt(20)].copy()
+    too_small_display = too_small[[
+        "dimension",
+        "group",
+        "n",
+        "huber_ridge_mae_s",
+        "B1_mae_s",
+        "E2_event_LSTM_mae_s",
+    ]].rename(columns={
+        "huber_ridge_mae_s": "Huber MAE (s)",
+        "B1_mae_s": "B1 MAE (s)",
+        "E2_event_LSTM_mae_s": "E2 MAE (s)",
+    })
+    lines.extend([
+        "## Too few stops to rank",
+        "",
+        "These groups have fewer than 20 events and are shown descriptively, not ranked.",
+        "",
+        _markdown_table(too_small_display),
+        "",
+        "On pit-window-yellow events, Huber ridge loses to both B1 and E2: MAE is "
+        "0.688 s versus 0.643 s and 0.615 s, respectively. This group has only n=12, "
+        "so it is too small to rank confidently.",
+        "",
+        "## Negative out-lap data check",
+        "",
+        f"Across all 2024 feature rows, {len(analysis['negative_outlaps'])} stops have an "
+        "out-lap faster than the preceding-stint mean. This is report-only: no events are "
+        "filtered or excluded. Lap-level details are also saved in "
+        "[phase15_negative_outlaps.csv](../results/phase15_negative_outlaps.csv).",
+        "",
+    ])
+    for event in analysis["negative_outlaps"].itertuples(index=False):
+        lap_records = analysis["negative_outlap_laps"][str(event.event_id)]
+        formatted_laps = []
+        for lap in lap_records:
+            lap_time = (
+                f"{lap['lap_time_seconds']:.3f}s"
+                if lap["lap_time_seconds"] is not None
+                else "missing time"
+            )
+            flag_text = ", ".join(lap["flags"]) if lap["flags"] else "no SC/VSC/yellow/red flag"
+            formatted_laps.append(
+                f"lap {lap['lap_number']}={lap_time} [{flag_text}; status {lap['track_status_raw']}]"
+            )
+        lines.extend([
+            f"### {event.event_id}",
+            "",
+            f"Out-lap vs preceding-stint mean: {event.out_lap_vs_prev_mean_s:.3f} s; "
+            f"pit-in lap {int(event.pit_in_lap)}. Prior-stint laps: "
+            + "; ".join(formatted_laps),
+            "",
+        ])
 
     lines.extend([
         "## Huber ridge calibration",
@@ -1281,15 +1574,32 @@ def write_report(
             "",
         ])
     else:
+        early_stopping_rows = []
+        for model_dir in ("MLP", "E2_event_lstm", "RNN_V4_rollout", "LSTM_V4_rollout"):
+            config = _read_json(EXP2 / model_dir / "config.json")
+            early_stopping_rows.append({
+                "model": config["name"],
+                "stopping races": ", ".join(config["early_stopping_races_2024"]),
+                "best epochs by seed": json.dumps(config["best_epochs_by_seed"], sort_keys=True),
+            })
         lines.extend([
+            "## Early-stopping split and best epochs",
+            "",
+            _markdown_table(pd.DataFrame(early_stopping_rows)),
+            "",
+            "The five 2024 races are absent from each model's fit races; the split is "
+            "race-disjoint. Preprocessors were fit on the corresponding remaining fit "
+            "rows, not on stopping rows.",
+            "",
             "## Exp2 training times",
             "",
             _markdown_table(training_times),
             "",
             "Times cover model fitting or baseline/blend construction for each frozen "
             "entry; seed_count records the number of neural members fitted. All exp2 "
-            "weights were built from 2023 and 2024 inputs only. All fitted preprocessing "
-            "statistics come from 2023 alone.",
+            "weights were built from 2023 and 2024 inputs only. Early-stopped models fit "
+            "preprocessing on training rows only; the held-out stopping races do not "
+            "influence transform statistics.",
             "",
         ])
     REPORT.write_text("\n".join(lines), encoding="utf-8")
@@ -1311,6 +1621,11 @@ def main(argv: list[str] | None = None) -> None:
     if not arguments.analysis_only:
         inputs = load_exp2_inputs()
         training_times = train_exp2_models(inputs, frozen_model)
+        write_exp2_manifest()
+        print(
+            f"Total exp2 weights size: {exp2_weight_size_bytes()} bytes",
+            flush=True,
+        )
     elif (RESULTS / "phase15_exp2_training_times.csv").is_file():
         training_times = pd.read_csv(RESULTS / "phase15_exp2_training_times.csv")
     write_report(frozen_model, analysis, training_times)

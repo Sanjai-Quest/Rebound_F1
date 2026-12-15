@@ -10,9 +10,24 @@
     "preprocessor": null,
     "weights_file": "weights.npz"
   },
+  "best_epochs_by_seed": {},
   "blend_weight": 0.5,
-  "current_commit_hash": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
-  "date": "2026-12-14",
+  "component_model_paths": [
+    "models/exp2/HuberRidge",
+    "models/exp2/RNN_V4_rollout"
+  ],
+  "component_models": [
+    "HuberRidge",
+    "RNN_V4_rollout"
+  ],
+  "component_weights_paths": [
+    "models/exp2/HuberRidge/weights.npz",
+    "models/exp2/RNN_V4_rollout/weights.npz"
+  ],
+  "current_commit_hash": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
+  "date": "2026-12-15",
+  "early_stopping_method": "not applicable",
+  "early_stopping_races_2024": [],
   "early_stopping_used": false,
   "exp2_model_path": "models/exp2/BLRNN",
   "exp2_retraining_recipe": "Combine the exp2 Huber ridge and exp2 RNN V4 rollout predictions at the frozen sequence weight 0.5.",
@@ -20,14 +35,15 @@
     "huber_ridge_prediction",
     "sequence_model_prediction"
   ],
-  "frozen_on": "2026-12-14",
-  "git_commit": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "frozen_on": "2026-12-15",
+  "git_commit": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
   "hyperparameters": {
     "ridge_component": "Huber ridge",
     "selected_sequence_weight": 0.5,
     "sequence_component": "RNN V4 rollout"
   },
   "name": "BL-RNN",
+  "preprocessing_fit_rows_by_season": {},
   "role": "comparison",
   "seeds": [
     0,
@@ -91,7 +107,7 @@
     "2023",
     "2024"
   ],
-  "training_time_seconds": 0.00012929999502375722,
+  "training_time_seconds": 0.00013209999997343402,
   "validation_races_2024": [
     "2024_united_states_grand_prix",
     "2024_mexico_city_grand_prix",
@@ -99,5 +115,5 @@
     "2024_qatar_grand_prix",
     "2024_abu_dhabi_grand_prix"
   ],
-  "version": "model-v1"
+  "version": "model-v1.1"
 }

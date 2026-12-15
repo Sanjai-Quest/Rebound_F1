@@ -39,14 +39,18 @@
             "gap_ahead_at_outlap_s",
             "race_ctx_n",
             "race_ctx_median_delta",
+            "circuit_prior_n",
+            "circuit_prior_median_delta",
             "track_temp",
             "air_temp",
             "humidity",
             "track_temp_change_5",
-            "race_ctx_median_delta__missing"
+            "race_ctx_median_delta__missing",
+            "circuit_prior_n__missing",
+            "circuit_prior_median_delta__missing"
           ],
           "max_iter": 50,
-          "n_iter": 16,
+          "n_iter": 15,
           "weight_tolerance": 1e-06
         },
         "coefficient": "model_0_coef",
@@ -54,12 +58,11 @@
       }
     ],
     "preprocessor": {
-      "dropped_features": [
+      "dropped_features": [],
+      "indicator_features": [
+        "race_ctx_median_delta",
         "circuit_prior_n",
         "circuit_prior_median_delta"
-      ],
-      "indicator_features": [
-        "race_ctx_median_delta"
       ],
       "input_features": [
         "old_compound_ord",
@@ -134,6 +137,8 @@
         "gap_ahead_at_outlap_s",
         "race_ctx_n",
         "race_ctx_median_delta",
+        "circuit_prior_n",
+        "circuit_prior_median_delta",
         "track_temp",
         "air_temp",
         "humidity",
@@ -173,17 +178,24 @@
         "gap_ahead_at_outlap_s",
         "race_ctx_n",
         "race_ctx_median_delta",
+        "circuit_prior_n",
+        "circuit_prior_median_delta",
         "track_temp",
         "air_temp",
         "humidity",
         "track_temp_change_5",
-        "race_ctx_median_delta__missing"
+        "race_ctx_median_delta__missing",
+        "circuit_prior_n__missing",
+        "circuit_prior_median_delta__missing"
       ]
     },
     "weights_file": "weights.npz"
   },
-  "current_commit_hash": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
-  "date": "2026-12-14",
+  "best_epochs_by_seed": {},
+  "current_commit_hash": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
+  "date": "2026-12-15",
+  "early_stopping_method": "not applicable",
+  "early_stopping_races_2024": [],
   "early_stopping_used": false,
   "exp2_model_path": "models/exp2/HuberRidge",
   "exp2_retraining_recipe": "Fit on the 2023 + 2024 common training sets using the exact Setup B alpha/lambda; no retuning or early stopping.",
@@ -227,13 +239,17 @@
     "humidity",
     "track_temp_change_5"
   ],
-  "frozen_on": "2026-12-14",
-  "git_commit": "4dfa2e20b4c6def9a956eba5eb0c3a382f27e292",
+  "frozen_on": "2026-12-15",
+  "git_commit": "30d47a5ce6c0d5272ec0eb0d81a7a4141a01a5d0",
   "hyperparameters": {
     "alpha": 100.0,
     "delta": 0.5
   },
   "name": "Huber ridge",
+  "preprocessing_fit_rows_by_season": {
+    "2023": 349,
+    "2024": 441
+  },
   "role": "headline",
   "seeds": [],
   "setupB_saved_model": "models/setupB/HuberRidge",
@@ -291,7 +307,7 @@
     "2023",
     "2024"
   ],
-  "training_time_seconds": 0.03314269999827957,
+  "training_time_seconds": 0.10724840000011682,
   "validation_races_2024": [
     "2024_united_states_grand_prix",
     "2024_mexico_city_grand_prix",
@@ -299,5 +315,5 @@
     "2024_qatar_grand_prix",
     "2024_abu_dhabi_grand_prix"
   ],
-  "version": "model-v1"
+  "version": "model-v1.1"
 }
