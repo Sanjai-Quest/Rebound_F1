@@ -65,6 +65,8 @@ Entries are mean absolute prediction differences in seconds per lap.
 | Most positive actual | Monaco Grand Prix | ALB | 32-33 | 32 | 1.397 | -0.726 | -1.391 | -0.976 | -1.357 | -1.258 | -1.364 | -1.337 | -0.992 | -1.045 | 36.000 | MEDIUM->MEDIUM | 5.327 | pit-window yellow: no |
 | Largest Huber error at Monaco | Monaco Grand Prix | STR | 17-18 | 17 | -2.915 | -1.018 | -1.391 | -1.265 | -1.168 | -1.214 | -1.011 | -0.914 | -1.116 | -1.014 | 18.000 | HARD->HARD | 0.141 | pit-window yellow: no |
 
+The Monaco BEA stop shows the main result in one case: the actual gain was -3.00 s/lap, Huber ridge predicted -3.02, and RNN V4 and LSTM V4 predicted -1.03 and -0.91.
+
 ![Six example stops](figures/phase17_example_stops.png)
 
 ![Prediction correlation matrix](figures/phase17_prediction_correlations.png)

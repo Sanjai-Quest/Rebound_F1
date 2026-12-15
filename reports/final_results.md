@@ -113,6 +113,8 @@ The source is the committed Phase 16 predictions file, SHA-256 `71de340225c886d1
 | Most positive actual | Monaco Grand Prix | ALB | 32-33 | 32 | 1.397 | -0.726 | -1.391 | -0.976 | -1.357 | -1.258 | -1.364 | -1.337 | -0.992 | -1.045 | 36.000 | MEDIUM->MEDIUM | 5.327 | pit-window yellow: no |
 | Largest Huber error at Monaco | Monaco Grand Prix | STR | 17-18 | 17 | -2.915 | -1.018 | -1.391 | -1.265 | -1.168 | -1.214 | -1.011 | -0.914 | -1.116 | -1.014 | 18.000 | HARD->HARD | 0.141 | pit-window yellow: no |
 
+The Monaco BEA stop shows the main result in one case: the actual gain was -3.00 s/lap, Huber ridge predicted -3.02, and RNN V4 and LSTM V4 predicted -1.03 and -0.91.
+
 ![Six example stops](figures/phase17_example_stops.png)
 
 ![Prediction correlation heatmap](figures/phase17_prediction_correlations.png)
@@ -123,9 +125,7 @@ Method note: Tyre age, compounds, out-lap delta, pit-in lap and pit-window-yello
 
 ### Shrinkage to the mean
 
-Compare prediction spread and calibration slopes with Huber ridge; the table reports each model's prediction SD and slope. E2 event LSTM: mean prediction -1.437 vs B1 -1.391 s/lap; prediction SD 0.103 vs Huber 0.409 s/lap; calibration slope 2.651 vs Huber 1.316; RNN V4 rollout: mean prediction -1.338 vs B1 -1.391 s/lap; prediction SD 0.194 vs Huber 0.409 s/lap; calibration slope 0.847 vs Huber 1.316; LSTM V4 rollout: mean prediction -1.281 vs B1 -1.391 s/lap; prediction SD 0.229 vs Huber 0.409 s/lap; calibration slope 0.642 vs Huber 1.316.
-
-**Verdict:** The evidence supports shrinkage for at least one sequence model.
+Supported for all three sequence models. Their predictions barely move: SD 0.103 s/lap (E2), 0.194 (RNN V4) and 0.229 (LSTM V4), against 0.834 for the actual target and 0.409 for Huber ridge, and their means sit near B1's -1.391 s/lap. What little they vary tracks the actual values weakly (Pearson r 0.33, 0.20 and 0.18, against 0.65 for Huber). E2's calibration slope of 2.65 is a symptom of this, not a counterexample: when predictions hardly vary, the slope is inflated. RNN V4 and LSTM V4 slopes below 1 mean their small variation is mostly noise. Huber ridge shrinks as well (slope 1.32: real gains spread about 1.3 times wider than its predictions), but far less, and its variation follows reality about three times better.
 
 ### Early stopping stops too early
 
@@ -141,9 +141,7 @@ Phase 15 group permutation increased Huber MAE by 0.138 s for Old stint; all oth
 
 ### Not enough data
 
-The 2023→2024 learning curve below directly tests this explanation. MAE changes (25% minus 75%, then 75% minus 100%) are E2 event LSTM: 0.029, -0.006 s/lap; RNN V4 rollout: 0.652, -0.004 s/lap.
-
-**Verdict:** The evidence is mixed: RNN improves substantially through 75%, but neither measured sequence-model curve improves from 75% to 100%.
+Mostly contradicted. From 75% to 100% of the 2023 training races, Huber ridge (0.527 → 0.518 s/lap) and MLP (0.535 → 0.519) kept improving, while E2 (0.618 → 0.624) and RNN V4 (0.615 → 0.619) stayed flat at about 0.62. Within the range tested, extra data helped the feature-based models, not the sequence models, so data size alone doesn't explain the gap. RNN V4 was unstable on the smallest subset (1.267 s/lap at 25%).
 
 ### Rollout adds error
 
