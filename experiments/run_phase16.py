@@ -17,7 +17,7 @@ from src.data.loaders import load_event_features, load_rollout
 from src.models.lap_ridge import LapRidge
 from src.models.lstm import LSTM
 from src.models.mlp import MLP
-from src.models.persistence import load_model
+from src.models.persistence import AveragingEnsemble, load_model
 from src.models.ridge import HuberRidgeRegressor, RidgePreprocessor, RidgeRegressor
 from src.models.rnn import VanillaRNN
 from src.models.rollout import CONTEXT_NAMES, STEP_NAMES, rollout
@@ -144,14 +144,21 @@ def _predict_named_model(
     if name in {"E1 event ridge", "E2 event LSTM"}:
         return np.asarray(model.predict(X_hist, X_context), dtype=float)
     if name in {"RNN V4 rollout", "LSTM V4 rollout"}:
-        return rollout(
-            model,
-            None,
-            X_hist,
-            X_ctx_step1,
-            X_ctx_step2,
-            {"step_names": STEP_NAMES, "context_names": CONTEXT_NAMES},
-            reference="mean3",
+        members = model.members if isinstance(model, AveragingEnsemble) else [model]
+        return np.mean(
+            np.vstack([
+                rollout(
+                    member,
+                    None,
+                    X_hist,
+                    X_ctx_step1,
+                    X_ctx_step2,
+                    {"step_names": STEP_NAMES, "context_names": CONTEXT_NAMES},
+                    reference="mean3",
+                )
+                for member in members
+            ]),
+            axis=0,
         )
     raise ValueError(f"Unsupported Phase 16 model: {name}")
 

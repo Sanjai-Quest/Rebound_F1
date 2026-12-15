@@ -53,3 +53,11 @@
 **Why.** The original 1e-9 limit didn't allow for recurrent models reloaded from disk. Observed gaps were 7.9e-5 s (RNN V4) and 4.0e-5 s (LSTM V4), about 6,000 times smaller than the model MAE, so they can't change any result. The blends were added in Phase 14 and have no column in the Phase 13 file. The amendment was made after Step 2 stopped and before any 2025 file was opened, so no 2025 result influenced it.
 
 **Alternatives not chosen.** Keeping 1e-9 and re-saving the weights in float64 would change the frozen model-v1.1 files and require a new freeze. Dropping the check for the recurrent models would remove the proof that the scoring path is the one that produced the 2024 numbers.
+
+## D-015: Recurrent ensembles are scored per seed, then averaged (supersedes D-014)
+
+**Decision.** RNN V4 and LSTM V4 ensembles are scored by running each seed's rollout independently and averaging the final predictions, the same way Phases 13 and 14 evaluated and selected them. The Phase 16 scorer is corrected to do this, and the Step 2 reproduction gate goes back to the original strict limits: < 1e-9 s for all seven model columns, < 1e-12 s for the blend formula, and six-decimal agreement with the Phase 14 blend MAEs. D-014's looser recurrent tolerance is withdrawn.
+
+**Why.** The 7.9e-5 s (RNN V4) and 4.0e-5 s (LSTM V4) gaps came from the first Phase 16 scorer averaging the seeds inside each rollout step. The rollout is nonlinear, so that's a different model from the one evaluated on 2024, and it also broke BL-RNN's agreement with Phase 14. Weight storage was ruled out: weights are float64 and a save/reload round trip changes predictions by exactly 0. Scoring per seed and then averaging reproduces Phase 13 to within 2.2e-16 s. The fix was made after Step 2 stopped and before any 2025 file was opened, and it changes only the scoring code, not any frozen model file.
+
+**Alternatives not chosen.** Keeping D-014 and accepting the gap would mean scoring 2025 with a model that was never evaluated on 2024. Changing the ensemble class in src/models to average after the rollout would alter frozen code and require a new freeze.
