@@ -68,3 +68,11 @@
 **Alternatives not chosen.**
 - *Recalibrate on early 2026 races and test on later ones:* a different study, and it would use 2026 for fitting.
 - *Report only if the result is good:* not an option.
+
+## D-023: 2026 race flags and holdout-season pipeline support (before 2026 access)
+
+**Decision.** configs/race_flags.json gets "2026_qatar_grand_prix" with a 27-lap mandated stint limit, from Pirelli's pre-race announcement for the 2026 Qatar GP. No other 2026 race had a lap-count stint limit; Bahrain and Saudi Arabia were cancelled (22 races). Monaco's 2026 two-stop rule stays unflagged, consistent with 2025, and is covered by the D-020 without-Monaco sensitivity cut. The pipeline stages are extended to accept 2026 only behind the existing holdout authorization flag, with no change to any cleaning, eligibility, feature or target rule. This is proven by rebuilding 2023–2025 and matching every existing processed output.
+
+**Why.** D-005 makes the circuit prior empty for races with a mandated stint limit, so the flag must be set from public pre-race regulations before 2026 is processed. Extending the pipeline is plumbing; the rebuild check proves it changes nothing that was measured.
+
+**Alternatives not chosen.** Guessing 2026 race IDs from the calendar (names may not match the pipeline's IDs). Flagging Monaco as a stint limit (it isn't one, and it would differ from how 2025 was treated). Letting the agent open 2026 to list races (forbidden by AGENTS.md).

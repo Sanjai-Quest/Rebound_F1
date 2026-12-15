@@ -209,6 +209,9 @@
     },
     "2025_united_states_grand_prix": {
       "mandated_stint_limit_laps": null
+    },
+    "2026_qatar_grand_prix": {
+      "mandated_stint_limit_laps": 27
     }
   },
   "source": "student-supplied, from the race-weekend tyre regulations"
