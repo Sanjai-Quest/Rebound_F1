@@ -833,3 +833,11 @@ Paired difference is model MAE minus B1 MAE. Negative means the model is better.
 - *Exclude Monaco from the official result:* cleaner numbers, but it removes a real race because it's hard, and readers can't tell how much that flattered the model.
 - *Ignore the issue and report only all races:* honest, but loses an easy explanation if Monaco drives a bad result.
 - *Also cut every race with a safety car or red flag:* too many forks, and in F1 that would remove a big share of the season.
+
+## D-014: Amended Step 2 reproduction tolerance (before 2025 access)
+
+**Decision.** The Step 2 reproduction gate passes if: every non-recurrent model matches the saved 2024 predictions to < 1e-9 s; RNN V4 and LSTM V4 match to < 1e-4 s, with a diagnosed, benign cause (weight storage precision or floating-point operation order) and a 2024 MAE that differs from the saved column's MAE by < 1e-5 s; and each blend matches 0.5 × Huber + 0.5 × its component to < 1e-12 s, and matches any Phase 14 blend predictions or reported MAEs as described in the Phase 16 continuation instructions.
+
+**Why.** The original 1e-9 limit didn't allow for recurrent models reloaded from disk. Observed gaps were 7.9e-5 s (RNN V4) and 4.0e-5 s (LSTM V4), about 6,000 times smaller than the model MAE, so they can't change any result. The blends were added in Phase 14 and have no column in the Phase 13 file. The amendment was made after Step 2 stopped and before any 2025 file was opened, so no 2025 result influenced it.
+
+**Alternatives not chosen.** Keeping 1e-9 and re-saving the weights in float64 would change the frozen model-v1.1 files and require a new freeze. Dropping the check for the recurrent models would remove the proof that the scoring path is the one that produced the 2024 numbers.
