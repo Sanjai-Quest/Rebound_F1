@@ -438,8 +438,18 @@ def test_npz_shapes_and_feature_names_match_schema_without_targets_in_inputs() -
     assert rollout_arrays["ctx_feature_names"].tolist() == schema["sequence"]["context_features"]
 
 
-def test_builder_rejects_2026_paths() -> None:
-    with pytest.raises(ValueError, match="2026 or holdout"):
+def test_builder_requires_authorization_for_2026_processed_paths() -> None:
+    with pytest.raises(ValueError, match="raw holdout paths"):
         validate_input_path("data/holdout/2026/example.csv")
-    with pytest.raises(ValueError, match="2026 or holdout"):
+    with pytest.raises(ValueError, match="Season 2026 requires"):
         validate_input_path("data/processed/canonical_laps_2026.csv")
+    authorized_path = validate_input_path(
+        "data/processed/canonical_laps_2026.csv",
+        authorize_holdout=True,
+    )
+    assert authorized_path.name == "canonical_laps_2026.csv"
+    with pytest.raises(ValueError, match="raw holdout paths"):
+        validate_input_path(
+            "data/holdout/2026/example.csv",
+            authorize_holdout=True,
+        )

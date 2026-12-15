@@ -19,7 +19,9 @@ COMPOUND_ORD = {"SOFT": 0.0, "MEDIUM": 1.0, "HARD": 2.0}
 MANDATED_LIMITS = {
     "2023_qatar_grand_prix": 18,
     "2025_qatar_grand_prix": 25,
+    "2026_qatar_grand_prix": 27,
 }
+PIPELINE_SEASONS = (*SEASONS, "2026")
 
 EVENT_METADATA_COLUMNS = (
     "event_id",
@@ -180,11 +182,17 @@ def _one_hot(value: Any, compound: str) -> float:
     return float(observed == compound)
 
 
-def validate_input_path(path: str | Path, root: Path = ROOT) -> Path:
-    """Resolve an input under the repository and reject all holdout paths."""
+def validate_input_path(
+    path: str | Path,
+    root: Path = ROOT,
+    authorize_holdout: bool = False,
+) -> Path:
+    """Resolve a processed input and require authorization for 2026 paths."""
     candidate = Path(path)
-    if any(part.lower() == "holdout" or "2026" in part for part in candidate.parts):
-        raise ValueError(f"Phase 07 must not read 2026 or holdout inputs: {path}")
+    if any(part.lower() == "holdout" for part in candidate.parts):
+        raise ValueError(f"Phase 07 does not read raw holdout paths: {path}")
+    if any("2026" in part for part in candidate.parts) and not authorize_holdout:
+        raise ValueError(f"Season 2026 requires --authorize-holdout: {path}")
     resolved = candidate if candidate.is_absolute() else root / candidate
     resolved = resolved.resolve()
     try:
@@ -194,8 +202,11 @@ def validate_input_path(path: str | Path, root: Path = ROOT) -> Path:
     return resolved
 
 
-def _read_csv(path: Path) -> pd.DataFrame:
-    return pd.read_csv(validate_input_path(path), low_memory=False)
+def _read_csv(path: Path, authorize_holdout: bool = False) -> pd.DataFrame:
+    return pd.read_csv(
+        validate_input_path(path, authorize_holdout=authorize_holdout),
+        low_memory=False,
+    )
 
 
 def _rows_by_lap(laps: pd.DataFrame) -> dict[tuple[str, str, int], dict[str, Any]]:
@@ -990,11 +1001,18 @@ def _write_report(
     missing: dict[str, dict[str, dict[str, float]]],
     seq_stats: dict[str, dict[str, Any]],
     rollout_coverage: dict[str, dict[str, int]],
+    report_path: Path | None = None,
 ) -> None:
+    holdout_was_processed = "2026" in seasons
     lines = [
         "# REBOUND Phase 07 — Feature Engineering",
         "",
-        "This phase builds feature inputs and structural datasets only; it does not fit, score, or compare models. 2025 target outcomes are present only where required by the output schemas and are not summarized here. The 2026 holdout was not opened.",
+        (
+            "This phase builds feature inputs and structural datasets only; it does not fit, score, or compare models. "
+            "The owner processed the 2026 holdout after explicit authorization."
+            if holdout_was_processed
+            else "This phase builds feature inputs and structural datasets only; it does not fit, score, or compare models. 2025 target outcomes are present only where required by the output schemas and are not summarized here. The 2026 holdout was not opened."
+        ),
         "",
         "## Output row counts",
         "",
@@ -1097,10 +1115,17 @@ def _write_report(
             "",
             "## Race flags",
             "",
-            "`mandated_stint_limit_laps` is metadata for sensitivity checks, not a model input. The supplied regulations set 2023 Qatar to 18 laps and 2025 Qatar to 25 laps; all other races are null.",
+            (
+                "`mandated_stint_limit_laps` is metadata for sensitivity checks, not a model input. "
+                "The supplied regulations set 2023 Qatar to 18 laps, 2025 Qatar to 25 laps, and 2026 Qatar to 27 laps."
+                if holdout_was_processed
+                else "`mandated_stint_limit_laps` is metadata for sensitivity checks, not a model input. The supplied regulations set 2023 Qatar to 18 laps and 2025 Qatar to 25 laps; all other races are null."
+            ),
         ]
     )
-    report_path = ROOT / "reports" / "feature_engineering_report.md"
+    if report_path is None:
+        report_name = "feature_engineering_report_2026.md" if holdout_was_processed else "feature_engineering_report.md"
+        report_path = ROOT / "reports" / report_name
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -1109,13 +1134,16 @@ def build_all(
     processed_dir: Path = PROCESSED_DIR,
     config_dir: Path = CONFIG_DIR,
     seasons: Iterable[str] = SEASONS,
+    authorize_holdout: bool = False,
 ) -> None:
-    """Build all Phase 07 deliverables for 2023–2025 and no holdout inputs."""
-    if "2026" in str(processed_dir) or "holdout" in str(processed_dir).lower():
-        raise ValueError("Phase 07 must not write to or read from the 2026 holdout.")
+    """Build feature datasets for development seasons or an authorized 2026 run."""
+    if "holdout" in str(processed_dir).lower():
+        raise ValueError("Feature outputs cannot be written under a raw holdout path.")
     selected_seasons = tuple(dict.fromkeys(str(season) for season in seasons))
-    if not selected_seasons or any(season not in SEASONS for season in selected_seasons):
-        raise ValueError(f"Phase 07 supports only seasons {SEASONS}; got {selected_seasons}.")
+    if not selected_seasons or any(season not in PIPELINE_SEASONS for season in selected_seasons):
+        raise ValueError(f"Phase 07 supports only seasons {PIPELINE_SEASONS}; got {selected_seasons}.")
+    if "2026" in selected_seasons and not authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
     processed_dir = processed_dir.resolve()
     config_dir = config_dir.resolve()
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -1124,15 +1152,21 @@ def build_all(
     input_seasons = set(selected_seasons)
     for season in selected_seasons:
         previous = str(int(season) - 1)
-        if previous in SEASONS:
+        if previous in PIPELINE_SEASONS:
             input_seasons.add(previous)
     canonical: dict[str, pd.DataFrame] = {}
     events: dict[str, pd.DataFrame] = {}
-    for season in SEASONS:
+    for season in PIPELINE_SEASONS:
         if season not in input_seasons:
             continue
-        canonical[season] = _read_csv(processed_dir / f"canonical_laps_{season}.csv")
-        events[season] = _read_csv(processed_dir / f"rebound_events_{season}.csv")
+        canonical[season] = _read_csv(
+            processed_dir / f"canonical_laps_{season}.csv",
+            authorize_holdout=authorize_holdout,
+        )
+        events[season] = _read_csv(
+            processed_dir / f"rebound_events_{season}.csv",
+            authorize_holdout=authorize_holdout,
+        )
 
     flags = {
         season: _race_flags_for_laps(canonical[season])
@@ -1145,7 +1179,14 @@ def build_all(
         existing_races = existing_flags.get("races", {})
     merged_races = dict(existing_races)
     for season in selected_seasons:
-        merged_races.update(flags[season]["races"])
+        season_races = flags[season]["races"]
+        if season == "2026":
+            season_races = {
+                race_id: race_flag
+                for race_id, race_flag in season_races.items()
+                if race_flag["mandated_stint_limit_laps"] is not None
+            }
+        merged_races.update(season_races)
     race_flags_path.write_text(
         json.dumps(
             {
@@ -1268,9 +1309,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--processed-dir", type=Path, default=PROCESSED_DIR)
     parser.add_argument("--config-dir", type=Path, default=CONFIG_DIR)
     parser.add_argument("--seasons", nargs="+", default=list(SEASONS))
+    parser.add_argument("--authorize-holdout", action="store_true")
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    build_all(args.processed_dir, args.config_dir, args.seasons)
+    build_all(
+        args.processed_dir,
+        args.config_dir,
+        args.seasons,
+        authorize_holdout=args.authorize_holdout,
+    )

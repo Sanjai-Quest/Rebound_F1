@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
-from src.data.clean import clean_laps_dataframe
+from src.data.clean import clean_laps_dataframe, process_season
 
 
 def _lap(
@@ -160,3 +161,10 @@ def test_clean_failure_reason_uses_structural_rule_priority() -> None:
     cleaned = clean_laps_dataframe(pd.DataFrame([lap_one, pit_stop]), _weather(0.0, rainfall=True))
 
     assert cleaned["clean_fail_reason"].tolist() == ["lap_1", "pit_in_lap"]
+
+
+def test_2026_cleaning_requires_authorization(tmp_path) -> None:
+    with pytest.raises(ValueError, match="2026"):
+        process_season("2026", tmp_path, tmp_path)
+    with pytest.raises(FileNotFoundError, match="Normalized lap table"):
+        process_season("2026", tmp_path, tmp_path, authorize_holdout=True)

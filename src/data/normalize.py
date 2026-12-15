@@ -1,11 +1,11 @@
-"""Schema normalization pipeline for REBOUND Phase 03 (2023-2025 only).
+"""Schema normalization pipeline for REBOUND Phase 03.
 
 Converts verified 2023-2025 raw JSON files (combined `session_laptimes.json`,
 individual `<DRV>/laptimes.json`, `weather.json`, `drivers.json`, `rcm.json`,
 and `session_info.json`) into canonical CSV tables under `data/interim/`.
 
-Never accesses or processes isolated 2026 holdout data, never removes invalid
-racing laps, and never constructs prediction targets.
+The 2026 holdout is processed only with explicit authorization. This module
+never removes invalid racing laps or constructs prediction targets.
 """
 
 from __future__ import annotations
@@ -444,12 +444,25 @@ def normalize_race_laps(
     return laps_out, weather_out, rcm_out, track_status_out, stats
 
 
-def normalize_season(season: str, config: dict[str, Any]) -> dict[str, Any]:
+def normalize_season(
+    season: str,
+    config: dict[str, Any],
+    authorize_holdout: bool = False,
+) -> dict[str, Any]:
     """Normalize all races for one development season and write CSV tables to `data/interim/`."""
-    if season in HOLDOUT_SEASONS or season in config.get("forbidden_holdout_seasons", []):
+    authorized_2026 = season in HOLDOUT_SEASONS and authorize_holdout
+    forbidden_by_config = season in config.get("forbidden_holdout_seasons", [])
+    if (season in HOLDOUT_SEASONS and not authorize_holdout) or (
+        forbidden_by_config and not authorized_2026
+    ):
         raise ValueError(f"Holdout season {season} is strictly isolated and forbidden in Phase 03.")
 
-    raw_season_dir = Path(config["raw_dir"]) / season
+    raw_root = (
+        Path(config.get("holdout_dir", "data/holdout"))
+        if season in HOLDOUT_SEASONS
+        else Path(config["raw_dir"])
+    )
+    raw_season_dir = raw_root / season
     if not raw_season_dir.exists():
         raise FileNotFoundError(f"Raw season directory not found: {raw_season_dir}")
 
@@ -539,6 +552,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Development seasons to normalize (2023 2024 2025). Holdout 2026 is rejected.",
     )
+    parser.add_argument("--authorize-holdout", action="store_true")
     return parser.parse_args()
 
 
@@ -547,11 +561,13 @@ def main() -> None:
     args = parse_args()
     config = load_schema_config(args.config)
     seasons = args.seasons or config["development_seasons"]
+    if any(str(season) in HOLDOUT_SEASONS for season in seasons) and not args.authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
 
     summary: dict[str, Any] = {"seasons": {}}
     for season in seasons:
         print(f"Normalizing season {season}...")
-        season_summary = normalize_season(str(season), config)
+        season_summary = normalize_season(str(season), config, args.authorize_holdout)
         summary["seasons"][str(season)] = season_summary
         print(
             f"  -> races={season_summary['races_processed']}, "
@@ -564,6 +580,8 @@ def main() -> None:
         )
 
     summary_path = Path(config["summary_json"])
+    if any(str(season) in HOLDOUT_SEASONS for season in seasons):
+        summary_path = summary_path.with_name(f"{summary_path.stem}_2026{summary_path.suffix}")
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Wrote normalization summary to {summary_path}")

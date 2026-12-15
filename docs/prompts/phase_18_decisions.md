@@ -76,3 +76,11 @@
 **Why.** D-005 makes the circuit prior empty for races with a mandated stint limit, so the flag must be set from public pre-race regulations before 2026 is processed. Extending the pipeline is plumbing; the rebuild check proves it changes nothing that was measured.
 
 **Alternatives not chosen.** Guessing 2026 race IDs from the calendar (names may not match the pipeline's IDs). Flagging Monaco as a stint limit (it isn't one, and it would differ from how 2025 was treated). Letting the agent open 2026 to list races (forbidden by AGENTS.md).
+
+## D-024: The pipeline-change gate compares old code with new code (amends D-023, before 2026 access)
+
+**Decision.** The D-023 rebuild gate compares a 2023-2025 rebuild made with the modified pipeline against a rebuild made with the unmodified code at b9627ca, run the same way: CSVs to 1e-9, arrays exactly. A rebuild-vs-disk comparison is reported separately and does not gate the phase on its own. The models trained in Step 3 use the processed files on disk, and Step 2 proves those still reproduce model-v1.1 exactly.
+
+**Why.** The first gate compared the modified rebuild with files on disk and failed on rollout_2023.npz X_hist. That comparison can't tell a change in the code apart from small floating-point differences between an old build and a new one (Phase 10 recorded rebuild differences of up to 1.5e-14 in sequence arrays). Comparing old code with new code isolates the change.
+
+**Alternatives not chosen.** Loosening the tolerance against the on-disk files (it would hide a real change if there were one). Rebuilding the on-disk files (they are the inputs model-v1.1 and model-v2 are trained from, and replacing them would break the recipe check in Step 2).

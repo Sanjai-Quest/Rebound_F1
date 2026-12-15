@@ -176,10 +176,13 @@ def test_normalize_race_supports_per_driver_and_session_without_dropping_rows(tm
     assert pd.isna(laps_df.loc[laps_df["lap_number"] == 1, "stint_number"]).all()
 
 
-def test_holdout_2026_is_strictly_blocked() -> None:
+def test_holdout_2026_requires_authorization_and_uses_holdout_path(tmp_path: Path) -> None:
     config = load_schema_config(Path("configs/schema_mapping.json"))
     with pytest.raises(ValueError, match="2026"):
         normalize_season("2026", config)
+    config["holdout_dir"] = str(tmp_path / "holdout")
+    with pytest.raises(FileNotFoundError, match="Raw season directory"):
+        normalize_season("2026", config, authorize_holdout=True)
 
 
 def test_parse_session_info_json_extracts_track_status() -> None:

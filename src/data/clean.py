@@ -282,10 +282,11 @@ def process_season(
     season: str,
     interim_dir: Path,
     processed_dir: Path,
+    authorize_holdout: bool = False,
 ) -> pd.DataFrame:
-    """Generate one canonical lap table; the 2026 holdout is forbidden."""
+    """Generate one canonical lap table."""
     season = str(season)
-    if season in HOLDOUT_SEASONS:
+    if season in HOLDOUT_SEASONS and not authorize_holdout:
         raise ValueError(f"Holdout season {season} is strictly isolated and forbidden.")
     laps_path = interim_dir / f"normalized_laps_{season}.csv"
     weather_path = interim_dir / f"normalized_weather_{season}.csv"
@@ -521,14 +522,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--processed-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--report-out", type=Path, default=Path("reports/data_quality_report.md"))
     parser.add_argument("--race-distance", type=Path, default=Path("configs/race_distance.json"))
+    parser.add_argument("--authorize-holdout", action="store_true")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if any(str(season) in HOLDOUT_SEASONS for season in args.seasons) and not args.authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
     season_tables: dict[str, pd.DataFrame] = {}
     for season in args.seasons:
-        canonical = process_season(season, args.interim_dir, args.processed_dir)
+        canonical = process_season(
+            season,
+            args.interim_dir,
+            args.processed_dir,
+            args.authorize_holdout,
+        )
         season_tables[str(season)] = canonical
         clean_count = int(canonical["is_clean_racing_lap"].sum())
         print(
@@ -536,13 +545,16 @@ def main() -> None:
             f"rainfall_sources={canonical['rainfall_source'].value_counts(dropna=False).to_dict()}, "
             f"clean_fail_reasons={_clean_fail_counts(canonical)}"
         )
+    report_out = args.report_out
+    if any(str(season) in HOLDOUT_SEASONS for season in args.seasons):
+        report_out = report_out.with_name(f"{report_out.stem}_2026{report_out.suffix}")
     write_data_quality_report(
         season_tables,
         args.interim_dir,
-        args.report_out,
+        report_out,
         args.race_distance,
     )
-    print(f"Wrote {args.report_out}")
+    print(f"Wrote {report_out}")
 
 
 if __name__ == "__main__":

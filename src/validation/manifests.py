@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = ROOT / "data" / "processed"
 MANIFEST_DIR = ROOT / "data" / "manifests"
 SPLIT_PATH = ROOT / "configs" / "split_manifest.json"
-SEASONS = ("2023", "2024", "2025")
+DEVELOPMENT_SEASONS = ("2023", "2024", "2025")
+SEASONS = (*DEVELOPMENT_SEASONS, "2026")
 
 
 def _truth(value: object) -> bool:
@@ -26,8 +27,10 @@ def _race_ids(season: str) -> list[str]:
     return sorted(pd.read_csv(path, usecols=["race_id"])["race_id"].dropna().astype(str).unique())
 
 
-def build_split_manifest() -> dict:
-    races = {season: _race_ids(season) for season in SEASONS}
+def build_split_manifest(authorize_holdout: bool = False) -> dict:
+    races = {season: _race_ids(season) for season in DEVELOPMENT_SEASONS}
+    if authorize_holdout:
+        races["2026"] = _race_ids("2026")
     if len(races["2023"]) != 22:
         raise ValueError(f"Expected 22 2023 races for leave-one-race-out CV, got {len(races['2023'])}.")
     folds = []
@@ -60,9 +63,13 @@ def build_split_manifest() -> dict:
                 },
                 "evaluate": {
                     "2026": {
-                        "race_ids": [],
-                        "sealed": True,
-                        "note": "Sealed: no 2026 race identifiers or data were loaded.",
+                        "race_ids": races.get("2026", []),
+                        "sealed": not authorize_holdout,
+                        "note": (
+                            "Populated by the owner-run authorized 2026 manifest stage."
+                            if authorize_holdout
+                            else "Sealed: no 2026 race identifiers or data were loaded."
+                        ),
                     }
                 },
                 "purpose": "single final evaluation after all model decisions are frozen",
@@ -74,7 +81,11 @@ def build_split_manifest() -> dict:
             "exp2_backtest is scored once per frozen model version. If anything changes after seeing 2025 results, the change must be logged and 2025 no longer counts as unseen for that version.",
             "exp3_final runs once. Nothing may be tuned on it.",
             "Folds are grouped by race; laps, events and sequence samples from one race never cross a fold boundary.",
-            "The 2026 final split is represented as sealed and no 2026 race identifiers or data have been inspected.",
+            (
+                "The owner-run authorized manifest stage populates the 2026 final split; agent access remains forbidden."
+                if authorize_holdout
+                else "The 2026 final split is represented as sealed and no 2026 race identifiers or data have been inspected."
+            ),
         ],
     }
     SPLIT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -82,7 +93,15 @@ def build_split_manifest() -> dict:
     return manifest
 
 
-def build_common_eval_manifests(seasons: Iterable[str] = SEASONS) -> dict[str, int]:
+def build_common_eval_manifests(
+    seasons: Iterable[str] = DEVELOPMENT_SEASONS,
+    authorize_holdout: bool = False,
+) -> dict[str, int]:
+    seasons = tuple(str(season) for season in seasons)
+    if any(season not in SEASONS for season in seasons):
+        raise ValueError(f"Unsupported manifest seasons: {seasons}")
+    if "2026" in seasons and not authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
     flags_path = ROOT / "configs" / "race_flags.json"
@@ -127,12 +146,18 @@ def build_common_eval_manifests(seasons: Iterable[str] = SEASONS) -> dict[str, i
     return counts
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Build REBOUND split and common-evaluation manifests.")
-    parser.add_argument("--seasons", nargs="+", default=list(SEASONS), choices=SEASONS)
-    args = parser.parse_args()
-    build_split_manifest()
-    counts = build_common_eval_manifests(args.seasons)
+    parser.add_argument("--seasons", nargs="+", default=list(DEVELOPMENT_SEASONS), choices=SEASONS)
+    parser.add_argument("--authorize-holdout", action="store_true")
+    args = parser.parse_args(argv)
+    if "2026" in args.seasons and not args.authorize_holdout:
+        parser.error("2026 is sealed; pass --authorize-holdout.")
+    build_split_manifest(authorize_holdout=args.authorize_holdout)
+    counts = build_common_eval_manifests(
+        args.seasons,
+        authorize_holdout=args.authorize_holdout,
+    )
     print("Common evaluation event counts (2025 is structural only):")
     for season in args.seasons:
         print(f"{season}: {counts[season]} total; {counts[f'{season}_no_qatar']} without mandated stint-limit races")

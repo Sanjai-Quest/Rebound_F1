@@ -6,7 +6,7 @@ eligibility (known at end of out-lap) from target evaluability (subsequent two
 laps) to prevent future-selection bias, computes `target_pace_delta`, and
 outputs processed event and provenance tables under `data/processed/`.
 
-Strictly isolates 2026 holdout data (forbidden).
+The 2026 holdout is processed only with explicit authorization.
 """
 
 from __future__ import annotations
@@ -730,9 +730,10 @@ def process_season(
     season: str,
     canonical_dir: Path,
     processed_dir: Path,
+    authorize_holdout: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Extract events from canonical laps for one development season."""
-    if str(season) in HOLDOUT_SEASONS:
+    if str(season) in HOLDOUT_SEASONS and not authorize_holdout:
         raise ValueError(f"Holdout season {season} is strictly isolated and forbidden.")
 
     laps_path = canonical_dir / f"canonical_laps_{season}.csv"
@@ -775,12 +776,15 @@ def parse_args() -> argparse.Namespace:
         default=Path("data/manifests/event_extraction_summary.json"),
         help="Path for structural extraction summary JSON.",
     )
+    parser.add_argument("--authorize-holdout", action="store_true")
     return parser.parse_args()
 
 
 def main() -> None:
     """Execute event extraction across 2023, 2024, and reserved 2025."""
     args = parse_args()
+    if any(str(season) in HOLDOUT_SEASONS for season in args.seasons) and not args.authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
     all_rejected: list[pd.DataFrame] = []
     all_provenance: list[pd.DataFrame] = []
     summary: dict[str, Any] = {"seasons": {}}
@@ -791,6 +795,7 @@ def main() -> None:
             season=season_str,
             canonical_dir=args.canonical_dir,
             processed_dir=args.processed_dir,
+            authorize_holdout=args.authorize_holdout,
         )
         all_rejected.append(rejected_df)
         all_provenance.append(provenance_df)
@@ -842,12 +847,22 @@ def main() -> None:
         dups = provenance_all_df[provenance_all_df["event_id"].duplicated()]["event_id"].tolist()
         raise AssertionError(f"Duplicate event_id values detected: {dups[:5]}")
 
-    rejected_all_df.to_csv(args.processed_dir / "rejected_events.csv", index=False)
-    provenance_all_df.to_csv(args.processed_dir / "event_provenance.csv", index=False)
+    if "2026" in [str(season) for season in args.seasons]:
+        rejected_name = "rejected_events_2026.csv"
+        provenance_name = "event_provenance_2026.csv"
+        summary_out = args.summary_out.with_name(
+            f"{args.summary_out.stem}_2026{args.summary_out.suffix}"
+        )
+    else:
+        rejected_name = "rejected_events.csv"
+        provenance_name = "event_provenance.csv"
+        summary_out = args.summary_out
+    rejected_all_df.to_csv(args.processed_dir / rejected_name, index=False)
+    provenance_all_df.to_csv(args.processed_dir / provenance_name, index=False)
 
-    args.summary_out.parent.mkdir(parents=True, exist_ok=True)
-    args.summary_out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"Wrote rejected_events.csv, event_provenance.csv, and {args.summary_out}")
+    summary_out.parent.mkdir(parents=True, exist_ok=True)
+    summary_out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"Wrote {rejected_name}, {provenance_name}, and {summary_out}")
 
 
 if __name__ == "__main__":

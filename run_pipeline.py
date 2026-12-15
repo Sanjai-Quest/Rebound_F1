@@ -68,16 +68,23 @@ def _append_holdout_authorization(stages: list[str], seasons: list[str]) -> None
         )
 
 
-def _run_module(module: str, seasons: list[str] | None = None) -> None:
+def _run_module(
+    module: str,
+    seasons: list[str] | None = None,
+    authorize_holdout: bool = False,
+) -> None:
     command = [sys.executable, "-m", module]
     if seasons is not None:
         command.extend(["--seasons", *seasons])
+    if authorize_holdout:
+        command.append("--authorize-holdout")
     subprocess.run(command, cwd=ROOT, check=True)
 
 
 def _write_stage_times(seasons: list[str], timings: dict[str, float]) -> None:
     MANIFESTS.mkdir(parents=True, exist_ok=True)
-    (MANIFESTS / "pipeline_stage_times.json").write_text(
+    filename = "pipeline_stage_times_2026.json" if "2026" in seasons else "pipeline_stage_times.json"
+    (MANIFESTS / filename).write_text(
         json.dumps(
             {
                 "seasons": seasons,
@@ -91,7 +98,15 @@ def _write_stage_times(seasons: list[str], timings: dict[str, float]) -> None:
     )
 
 
-def run_pipeline(stages: list[str], seasons: list[str]) -> dict[str, float]:
+def run_pipeline(
+    stages: list[str],
+    seasons: list[str],
+    authorize_holdout: bool = False,
+) -> dict[str, float]:
+    if "2026" in seasons and not authorize_holdout:
+        raise ValueError("Season 2026 requires --authorize-holdout.")
+    if "2026" in seasons and "download" in stages:
+        raise ValueError("Download 2026 separately with `python -m src.data.download --include-holdout`.")
     timings: dict[str, float] = {}
     for stage in stages:
         started = time.perf_counter()
@@ -99,14 +114,14 @@ def run_pipeline(stages: list[str], seasons: list[str]) -> dict[str, float]:
             if stage == "download":
                 _verify_raw_inputs()
             elif stage == "normalize":
-                _run_module("src.data.normalize", seasons)
+                _run_module("src.data.normalize", seasons, authorize_holdout and "2026" in seasons)
             elif stage == "clean":
-                _run_module("src.data.clean", seasons)
+                _run_module("src.data.clean", seasons, authorize_holdout and "2026" in seasons)
             elif stage == "extract":
-                _run_module("src.data.extract_events", seasons)
+                _run_module("src.data.extract_events", seasons, authorize_holdout and "2026" in seasons)
             elif stage == "features":
-                _run_module("src.data.build_features", seasons)
-                _run_module("src.validation.manifests", seasons)
+                _run_module("src.data.build_features", seasons, authorize_holdout and "2026" in seasons)
+                _run_module("src.validation.manifests", seasons, authorize_holdout and "2026" in seasons)
             elif stage == "audit":
                 _run_module("src.validation.audit")
         finally:
@@ -116,12 +131,12 @@ def run_pipeline(stages: list[str], seasons: list[str]) -> dict[str, float]:
     return timings
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run REBOUND's data pipeline stages.")
     parser.add_argument("--stages", nargs="+", default=["all"])
     parser.add_argument("--seasons", nargs="+", default=list(DEVELOPMENT_SEASONS))
     parser.add_argument("--authorize-holdout", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     valid_stages = set(STAGES) | {"all"}
     unknown_stages = set(args.stages) - valid_stages
     if unknown_stages:
@@ -145,7 +160,7 @@ def main() -> None:
     if "2026" in args.seasons:
         print("WARNING: explicit holdout authorization was supplied; the access is being logged.")
         _append_holdout_authorization(args.stages, args.seasons)
-    run_pipeline(args.stages, args.seasons)
+    run_pipeline(args.stages, args.seasons, args.authorize_holdout)
 
 
 if __name__ == "__main__":

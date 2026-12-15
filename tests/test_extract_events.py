@@ -279,9 +279,11 @@ def test_incorrect_stint_progression_rejected() -> None:
     assert rej.iloc[0]["rejection_reason"] == "incorrect_stint_progression"
 
 
-def test_holdout_2026_prohibited(tmp_path: Path) -> None:
+def test_holdout_2026_requires_authorization(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="2026"):
         process_season("2026", tmp_path, tmp_path)
+    with pytest.raises(FileNotFoundError, match="Canonical lap table"):
+        process_season("2026", tmp_path, tmp_path, authorize_holdout=True)
 
 
 def test_race_context_excludes_an_event_whose_second_lap_finishes_later() -> None:
