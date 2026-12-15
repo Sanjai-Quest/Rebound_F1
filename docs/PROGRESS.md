@@ -34,6 +34,7 @@
 | **Phase 14** | X-ray fix-ups, saved models, blend test and freeze proposal | Complete (proposal only) | Computed torch reference; saved Setup B configs; BL-RNN proposed by pre-registered rule; full pytest suite: 94 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 15** | D-008 headline override, 2024 error analysis, model-v1 freeze and exp2 training | Complete | Huber ridge headline; exactly 9 models per student correction; exp2 trained from 2023/2024 only; full pytest suite: 98 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 15.1** | Corrected preprocessing fit rows, exp2 freeze manifest, 2024 error-report fix-ups | Gate ready | Nine exp2 models retrained; full pytest suite: 103 passed; 2023/2024-scoped integrity audit: 10/10 passed; no 2025 data files opened |
+| **Phase 16** | 2025 backtest of frozen model-v1.1 | Complete | Huber ridge beat B1 on 2025 (MAE 0.522 vs 0.664 s/lap; race-bootstrap 95% CI of difference −0.193 to −0.094); pre-registered at prereg-2025; full pytest suite: 113 passed; audit 10/10; tagged backtest-2025 |
 
 ---
 
@@ -156,6 +157,26 @@
 - [phase15_error_analysis.md](../reports/phase15_error_analysis.md) now ranks only groups with n >= 20, lists smaller groups separately, includes the yellow-window comparison, and prints every negative out-lap's full prior-stint lap/flag list.
 - Setup B reproduction differences against its saved 2024 prediction CSV: Huber `6.661338147750939e-16`; five-seed MLP mean `8.881784197001252e-16`. Seed 0 alone differs from that ensemble column by `1.265712533629352`.
 - Full pytest suite: `103 passed`. The stock audit reads 2025 files, so it was run with its season scope restricted to 2023/2024; all `10/10` checks passed, including SHA-256 checks for those seasons. No 2025 data files were opened or generated.
+
+## Phase 16 Summary: 2025 backtest
+
+**Official result (D-012):** Huber ridge beat B1 on 2025: the 95% CI of the MAE difference is entirely below zero. Huber ridge MAE 0.522 s/lap, B1 0.664 s/lap, difference −0.142 s/lap (race-level bootstrap, 2,000 resamples, seed 0: −0.193 to −0.094). Huber's 2024 Setup B MAE was 0.518 s/lap, so performance held on an unseen season. On the two-lap window, the predicted time gain misses by about 1.04 s on average.
+
+**All models on 2025 (MAE, s/lap):** Huber ridge 0.522, MLP 0.528, BL-RNN 0.568, BL-E2 0.569, E1 event ridge 0.619, E2 event LSTM 0.640, RNN V4 0.644, LSTM V4 0.648, B1 0.664. The from-scratch sequence models barely beat the median baseline, and blending them with Huber ridge made it worse.
+
+**Sensitivity, not the official result (D-013):** without Monaco 2025 (19 stops), Huber 0.497 vs B1 0.627 s/lap. Monaco alone: Huber 0.983, B1 1.359.
+
+**Data:** 375 events from 21 races. Excluded by the existing eligibility rules: Australia and Britain (wet races), and Miami (mostly ambiguous stint boundaries and incorrect stint progression in the 2025 timing data; recorded as a known limitation, not fixed after scoring).
+
+**Process:**
+- Pre-registration committed before any 2025 access: a1be957, tag prereg-2025 (D-011 to D-013).
+- Reference-pace check passed: no in-lap, out-lap, lap 1, SC/VSC or red-flag lap in any reference across 928 eligible 2023/2024 events (51b68a7).
+- The first scorer averaged recurrent seeds inside each rollout step; it was corrected to score per seed and then average, matching Phases 13–14, with the strict reproduction gate restored (D-015, supersedes D-014; e101575).
+- The agent declined to run 2025 target-based scoring, so it built and tested a one-shot scoring and metrics CLI on 2024 (b1f34cc), and the project owner ran the 2025 commands.
+- Predictions were committed with their SHA-256 (71de3402…eb7d) before any metric was computed (5835f74), and the results were committed and tagged backtest-2025 (aa9e833).
+- The official result was recomputed independently from the predictions file and matched exactly.
+
+**Gate:** pytest 113 passed; audit 10/10, including raw SHA-256 checks for 2023–2025, with the 2026 holdout still sealed.
 
 ---
 
