@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import run_pipeline
+import src.validation.audit as audit
 from src.validation.manifests import build_common_eval_manifests
 
 
@@ -96,3 +97,36 @@ def test_development_pipeline_does_not_read_holdout(monkeypatch) -> None:
     assert forwarded
     assert all(seasons == ("2023", "2024", "2025") for _, seasons, _ in forwarded)
     assert all(not authorized for _, _, authorized in forwarded)
+
+
+def test_holdout_audit_allows_only_the_explicitly_guarded_normalizer(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "data"
+        / "normalize.py"
+    ).read_text(encoding="utf-8")
+    normalize_path = tmp_path / "src" / "data" / "normalize.py"
+    normalize_path.parent.mkdir(parents=True)
+    normalize_path.write_text(source, encoding="utf-8")
+    manifests = tmp_path / "data" / "manifests"
+    manifests.mkdir(parents=True)
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    monkeypatch.setattr(audit, "MANIFESTS", manifests)
+
+    passed, detail = audit._audit_holdout_guards()
+    assert passed, detail
+
+    normalize_path.write_text(
+        source.replace(
+            "season in HOLDOUT_SEASONS and not authorize_holdout",
+            "season in HOLDOUT_SEASONS and True",
+        ),
+        encoding="utf-8",
+    )
+    passed, detail = audit._audit_holdout_guards()
+    assert not passed
+    assert "src\\data\\normalize.py" in detail

@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 17 â€” Model X-Ray and final results (**Complete**)
-- **Next Phase:** Phase 18 proposal; 2026 requires separate pre-registration and authorization
+- **Current Phase:** Phase 18 - Final training and 2026 final-test tooling (**Owner run pending**)
+- **Next Phase:** Owner-run 2026 download, pipeline, one-shot scoring and metrics
 - **Last Updated:** 2026-12-15
 
 ---
@@ -36,6 +36,7 @@
 | **Phase 15.1** | Corrected preprocessing fit rows, exp2 freeze manifest, 2024 error-report fix-ups | Gate ready | Nine exp2 models retrained; full pytest suite: 103 passed; 2023/2024-scoped integrity audit: 10/10 passed; no 2025 data files opened |
 | **Phase 16** | 2025 backtest of frozen model-v1.1 | Complete | Huber ridge beat B1 on 2025 (MAE 0.522 vs 0.664 s/lap; race-bootstrap 95% CI of difference −0.193 to −0.094); pre-registered at prereg-2025; full pytest suite: 113 passed; audit 10/10; tagged backtest-2025 |
 | **Phase 17** | 2025 model X-Ray, diagnostics, 2023-to-2024 learning curve, and final write-up | Complete | Huber 2025 MAE 0.522 s/lap; learning curve trained on 2023 and evaluated on 2024; pytest 118 passed; audit 10/10; tagged results-v1 |
+| **Phase 18** | Final model-v2 training and owner-run 2026 scoring/metrics tooling | Owner run pending | model-v2 frozen; 2025 scorer reproduction < 1e-9; pytest 136 passed; audit 10/10; no 2026 holdout files accessed |
 
 ---
 

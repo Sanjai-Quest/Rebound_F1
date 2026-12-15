@@ -131,7 +131,8 @@ def _blend_components(model_root: Path, blend_name: str) -> tuple[dict, list[tup
         model_paths = list(config.get("component_model_paths", []))
         if len(names) != 2 or len(weight_paths) != 2 or len(model_paths) != 2:
             raise ValueError(f"{blend_name} is missing explicit component paths.")
-        expected_dirs = [f"models/exp2/{name}" for name in names]
+        model_set_name = model_root.name
+        expected_dirs = [f"models/{model_set_name}/{name}" for name in names]
         expected_weights = [f"{directory}/weights.npz" for directory in expected_dirs]
         if model_paths != expected_dirs or weight_paths != expected_weights:
             raise ValueError(f"{blend_name} component paths do not match component names.")
@@ -186,19 +187,30 @@ def _predict_named_model(
     raise ValueError(f"Unsupported Phase 16 model: {name}")
 
 
-def score_season(season: str | int, model_directory: str | Path) -> pd.DataFrame:
+def score_season(
+    season: str | int,
+    model_directory: str | Path,
+    authorize_holdout: bool = False,
+) -> pd.DataFrame:
     """Load frozen weights, score common events, and return aligned model columns."""
     season_value = str(season)
-    if season_value not in {"2023", "2024", "2025"}:
+    if season_value not in {"2023", "2024", "2025", "2026"}:
         raise ValueError(f"Unsupported Phase 16 scoring season: {season_value}")
+    if season_value == "2026" and not authorize_holdout:
+        raise PermissionError("2026 scoring requires explicit holdout authorization.")
 
     with no_fit_guard():
         model_root = Path(model_directory).resolve()
-        X_event, target, metadata = load_event_features(season_value, common_only=True)
+        X_event, target, metadata = load_event_features(
+            season_value,
+            common_only=True,
+            authorize_holdout=authorize_holdout,
+        )
         event_ids = metadata["event_id"].astype(str)
         X_hist, X_ctx1, X_ctx2, _, _, _, rollout_index = load_rollout(
             season_value,
             common_only=True,
+            authorize_holdout=authorize_holdout,
         )
         if rollout_index["event_id"].astype(str).duplicated().any():
             raise ValueError("Rollout event IDs must be unique.")
@@ -269,6 +281,9 @@ def score_season(season: str | int, model_directory: str | Path) -> pd.DataFrame
 def _processed_paths(season: str) -> list[Path]:
     processed = ROOT / "data" / "processed"
     manifests = ROOT / "data" / "manifests"
+    rejected_name = (
+        f"rejected_events_{season}.csv" if season == "2026" else "rejected_events.csv"
+    )
     return [
         processed / f"canonical_laps_{season}.csv",
         processed / f"rebound_events_{season}.csv",
@@ -277,7 +292,7 @@ def _processed_paths(season: str) -> list[Path]:
         processed / f"seq_windows_index_{season}.csv",
         processed / f"rebound_rollout_{season}.npz",
         processed / f"rebound_rollout_index_{season}.csv",
-        processed / "rejected_events.csv",
+        processed / rejected_name,
         manifests / f"common_eval_events_{season}.csv",
     ]
 
@@ -356,8 +371,11 @@ def _dropped_race_reasons(season: str, all_races: set[str], common: pd.DataFrame
         usecols=["event_id", "race_id", "included", "exclusion_reason"],
     )
     rollout["included"] = _truth_values(rollout["included"])
+    rejected_name = (
+        f"rejected_events_{season}.csv" if season == "2026" else "rejected_events.csv"
+    )
     rejected = pd.read_csv(
-        processed / "rejected_events.csv",
+        processed / rejected_name,
         usecols=["season", "race_id", "rejection_reason"],
     )
     rejected = rejected.loc[rejected["season"].astype(str).eq(season)]
@@ -416,6 +434,8 @@ def _structural_summary(season: str) -> tuple[str, int]:
             f"python run_pipeline.py --stages normalize clean extract features "
             f"--seasons {season}"
         )
+        if season == "2026":
+            command += " --authorize-holdout"
         paths = "\n".join(f"  - {path}" for path in missing)
         raise FileNotFoundError(
             f"Processed inputs are missing:\n{paths}\n"
@@ -673,8 +693,16 @@ def _verified_predictions(output_root: Path, season: str) -> pd.DataFrame:
     return frame
 
 
-def _aligned_features(season: str, predictions: pd.DataFrame) -> pd.DataFrame:
-    X, _, metadata = load_event_features(season, common_only=True)
+def _aligned_features(
+    season: str,
+    predictions: pd.DataFrame,
+    authorize_holdout: bool = False,
+) -> pd.DataFrame:
+    X, _, metadata = load_event_features(
+        season,
+        common_only=True,
+        authorize_holdout=authorize_holdout,
+    )
     source_ids = metadata["event_id"].astype(str)
     expected_ids = predictions["event_id"].astype(str)
     if source_ids.duplicated().any() or set(source_ids) != set(expected_ids):
