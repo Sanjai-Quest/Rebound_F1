@@ -1,0 +1,212 @@
+{
+  "frozen_on": "2026-12-15",
+  "models": [
+    {
+      "config_sha256": "567843c4c7891c26ca0137e49283c5fe1d5864a16bc7c5b66a8d8ab8994a67c9",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races": [],
+      "early_stopping_season": null,
+      "name": "Huber ridge",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 441,
+        "2025": 375
+      },
+      "role": "headline",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 0.07180870000593131,
+      "weights_sha256": "cde19cf73eead9008edbbdbe6ba1990a033e188ae4531d27ff89c2de0ecd79b9"
+    },
+    {
+      "config_sha256": "6e569d27a462cc4c8d18e53d47426d368c8accdea5d2fcb5e3fe5cd081bf2cd8",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races": [],
+      "early_stopping_season": null,
+      "name": "B1",
+      "preprocessing_fit_rows": {},
+      "role": "reference",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 0.00013110000145388767,
+      "weights_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    {
+      "config_sha256": "0ea3b03ffaec65b8826756e654414050eb9e3b7b08cce2aada3f3bdc3e00be1d",
+      "early_stopping_method": "race-disjoint last-five-races-of-2025 holdout",
+      "early_stopping_races": [
+        "2025_mexico_city_grand_prix",
+        "2025_sao_paulo_grand_prix",
+        "2025_las_vegas_grand_prix",
+        "2025_qatar_grand_prix",
+        "2025_abu_dhabi_grand_prix"
+      ],
+      "early_stopping_season": "2025",
+      "name": "MLP",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 441,
+        "2025": 266
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 1.1982482999956119,
+      "weights_sha256": "77433730ea8339a2cc1a7eed2230c673bf3774975cd7b6c8ba467100f4a13965"
+    },
+    {
+      "config_sha256": "979e47078bc1f8f48514c8970be704dc5273b66eb1c56720a39a0a0fe41d0a98",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races": [],
+      "early_stopping_season": null,
+      "name": "E1 event ridge",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 0.0013551000010920689,
+      "weights_sha256": "8e9f8c3c823ba86eb23604b570ade5e3af8375c4eea7bc073f6d19a113a6b535"
+    },
+    {
+      "config_sha256": "af63c4e9a0b1fc6fb62f0ff6eec42bdd3c832a0890b05354d5c54925a764b780",
+      "early_stopping_method": "race-disjoint last-five-races-of-2025 holdout",
+      "early_stopping_races": [
+        "2025_mexico_city_grand_prix",
+        "2025_sao_paulo_grand_prix",
+        "2025_las_vegas_grand_prix",
+        "2025_qatar_grand_prix",
+        "2025_abu_dhabi_grand_prix"
+      ],
+      "early_stopping_season": "2025",
+      "name": "E2 event LSTM",
+      "preprocessing_fit_rows": {
+        "2023": 349,
+        "2024": 441,
+        "2025": 266
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 4.388078600000881,
+      "weights_sha256": "c364a4957b5b27999728c0fdeee84e827072aab9f77e438bc32ab84b1a00cd18"
+    },
+    {
+      "config_sha256": "849ebc679caf5b417c347ebe14e352cd31e77e313fef36b5ba0fbc99538d2416",
+      "early_stopping_method": "race-disjoint last-five-races-of-2025 holdout",
+      "early_stopping_races": [
+        "2025_mexico_city_grand_prix",
+        "2025_sao_paulo_grand_prix",
+        "2025_las_vegas_grand_prix",
+        "2025_qatar_grand_prix",
+        "2025_abu_dhabi_grand_prix"
+      ],
+      "early_stopping_season": "2025",
+      "name": "RNN V4 rollout",
+      "preprocessing_fit_rows": {
+        "2023": 13818,
+        "2024": 16176,
+        "2025": 11921
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 40.98085970000102,
+      "weights_sha256": "9faa4a639dc37732b1a7186cdf2e66793c204048de4c4f08f476b813957d4f11"
+    },
+    {
+      "config_sha256": "738e4ae84fd77cb0527552531bd385f7c6b91098bd94911d33a7f1565a58127a",
+      "early_stopping_method": "race-disjoint last-five-races-of-2025 holdout",
+      "early_stopping_races": [
+        "2025_mexico_city_grand_prix",
+        "2025_sao_paulo_grand_prix",
+        "2025_las_vegas_grand_prix",
+        "2025_qatar_grand_prix",
+        "2025_abu_dhabi_grand_prix"
+      ],
+      "early_stopping_season": "2025",
+      "name": "LSTM V4 rollout",
+      "preprocessing_fit_rows": {
+        "2023": 13818,
+        "2024": 16176,
+        "2025": 11921
+      },
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 321.4171933000034,
+      "weights_sha256": "7a9bb45ccd06678ce8f4a47722816a3e172d6a8d4b462720aa3ec6110a8c4d18"
+    },
+    {
+      "blend_weight": 0.5,
+      "component_models": [
+        "HuberRidge",
+        "E2_event_lstm"
+      ],
+      "component_weights_paths": [
+        "models/final/HuberRidge/weights.npz",
+        "models/final/E2_event_lstm/weights.npz"
+      ],
+      "config_sha256": "2cbeb92a43aff856e995f8d5940e9962523f099a5d0c8bf9167a4421d69dfbbe",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races": [],
+      "early_stopping_season": null,
+      "name": "BL-E2",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 0.0001384999995934777,
+      "weights_sha256": "a5573fa1e3fc68ae65b7a1f9bd620fcd6061eff4c29ca3ad835ac16d41ab593d"
+    },
+    {
+      "blend_weight": 0.5,
+      "component_models": [
+        "HuberRidge",
+        "RNN_V4_rollout"
+      ],
+      "component_weights_paths": [
+        "models/final/HuberRidge/weights.npz",
+        "models/final/RNN_V4_rollout/weights.npz"
+      ],
+      "config_sha256": "497daa4923aabdb86af6edf40e043f2834a0fb9131fef79db5d6d8bc0f5619f2",
+      "early_stopping_method": "not applicable",
+      "early_stopping_races": [],
+      "early_stopping_season": null,
+      "name": "BL-RNN",
+      "preprocessing_fit_rows": {},
+      "role": "comparison",
+      "training_seasons": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "training_time_seconds": 0.00010479999764356762,
+      "weights_sha256": "a5573fa1e3fc68ae65b7a1f9bd620fcd6061eff4c29ca3ad835ac16d41ab593d"
+    }
+  ],
+  "version": "model-v2"
+}

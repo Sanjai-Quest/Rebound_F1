@@ -759,12 +759,15 @@ def _source_attributes(setup_name: str) -> dict:
     return copy.deepcopy(specs[0]["attributes"])
 
 
-def _concat_event_data(inputs: dict) -> tuple[pd.DataFrame, np.ndarray, pd.DataFrame, np.ndarray]:
+def _concat_event_data(
+    inputs: dict,
+    training_seasons: tuple[str, ...] | None = None,
+) -> tuple[pd.DataFrame, np.ndarray, pd.DataFrame, np.ndarray]:
     X_parts = []
     y_parts = []
     meta_parts = []
     seasons = []
-    for season in TRAINING_SEASONS:
+    for season in training_seasons or TRAINING_SEASONS:
         X, y, meta = inputs[season]["event"]
         X_parts.append(X.reset_index(drop=True))
         y_parts.append(y.to_numpy(dtype=float))
@@ -778,11 +781,14 @@ def _concat_event_data(inputs: dict) -> tuple[pd.DataFrame, np.ndarray, pd.DataF
     )
 
 
-def _concat_rollout_data(inputs: dict) -> tuple:
+def _concat_rollout_data(
+    inputs: dict,
+    training_seasons: tuple[str, ...] | None = None,
+) -> tuple:
     arrays = [[] for _ in range(6)]
     indexes = []
     seasons = []
-    for season in TRAINING_SEASONS:
+    for season in training_seasons or TRAINING_SEASONS:
         X_hist, X_ctx1, X_ctx2, future1, future2, y, index = inputs[season]["rollout"]
         for bucket, array in zip(arrays, (X_hist, X_ctx1, X_ctx2, future1, future2, y)):
             bucket.append(np.asarray(array))
@@ -795,13 +801,16 @@ def _concat_rollout_data(inputs: dict) -> tuple:
     )
 
 
-def _concat_sequence_data(inputs: dict) -> tuple:
+def _concat_sequence_data(
+    inputs: dict,
+    training_seasons: tuple[str, ...] | None = None,
+) -> tuple:
     sequences = []
     contexts = []
     targets = []
     indexes = []
     seasons = []
-    for season in TRAINING_SEASONS:
+    for season in training_seasons or TRAINING_SEASONS:
         X_seq, X_ctx, y_delta, _, index = inputs[season]["sequence"]
         sequences.append(X_seq)
         contexts.append(X_ctx)
@@ -817,11 +826,16 @@ def _concat_sequence_data(inputs: dict) -> tuple:
     )
 
 
-def _race_lists(index: pd.DataFrame, seasons: np.ndarray, mask: np.ndarray) -> dict:
+def _race_lists(
+    index: pd.DataFrame,
+    seasons: np.ndarray,
+    mask: np.ndarray,
+    training_seasons: tuple[str, ...] | None = None,
+) -> dict:
     race_ids = index["race_id"].astype(str).to_numpy()
     return {
         season: sorted(set(race_ids[mask & (seasons == season)]))
-        for season in TRAINING_SEASONS
+        for season in training_seasons or TRAINING_SEASONS
     }
 
 
@@ -829,12 +843,16 @@ def _training_config(
     frozen_model: dict,
     model_name: str,
     training_races: dict,
-    validation_races_2024: list[str],
+    validation_races_selected: list[str],
     early_stopping_used: bool,
     elapsed_seconds: float,
     preprocessing_fit_rows: dict[str, int],
     best_epochs_by_seed: dict[str, int] | None = None,
+    training_seasons: tuple[str, ...] | None = None,
+    validation_season: str = "2024",
+    model_set_name: str = "exp2",
 ) -> dict:
+    selected_seasons = training_seasons or TRAINING_SEASONS
     entry = copy.deepcopy(
         next(model for model in frozen_model["models"] if model["name"] == model_name)
     )
@@ -842,17 +860,19 @@ def _training_config(
         "version": frozen_model["version"],
         "frozen_on": frozen_model["frozen_on"],
         "current_commit_hash": frozen_model["current_commit_hash"],
-        "training_seasons": list(TRAINING_SEASONS),
+        "training_seasons": list(selected_seasons),
         "training_races_by_season": training_races,
-        "validation_races_2024": list(validation_races_2024),
+        "validation_season": validation_season,
+        "validation_races": list(validation_races_selected),
         "early_stopping_used": bool(early_stopping_used),
         "early_stopping_method": (
-            "race-disjoint last-five-races-of-2024 holdout"
+            f"race-disjoint last-five-races-of-{validation_season} holdout"
             if early_stopping_used
             else "not applicable"
         ),
-        "early_stopping_races_2024": (
-            list(validation_races_2024) if early_stopping_used else []
+        "early_stopping_season": validation_season if early_stopping_used else None,
+        "early_stopping_races": (
+            list(validation_races_selected) if early_stopping_used else []
         ),
         "best_epochs_by_seed": best_epochs_by_seed or {},
         "preprocessing_fit_rows_by_season": {
@@ -862,11 +882,24 @@ def _training_config(
         "training_time_seconds": float(elapsed_seconds),
         "date": frozen_model["frozen_on"],
         "git_commit": frozen_model["current_commit_hash"],
-        "exp2_model_path": f"models/exp2/{EXP2_DIRECTORIES[model_name]}",
+        "model_set": model_set_name,
+        "model_path": f"models/{model_set_name}/{EXP2_DIRECTORIES[model_name]}",
     })
+    if validation_season == "2024":
+        entry["validation_races_2024"] = list(validation_races_selected)
+        entry["early_stopping_races_2024"] = (
+            list(validation_races_selected) if early_stopping_used else []
+        )
+    else:
+        entry[f"validation_races_{validation_season}"] = list(validation_races_selected)
+        entry[f"early_stopping_races_{validation_season}"] = (
+            list(validation_races_selected) if early_stopping_used else []
+        )
+    if model_set_name == "exp2":
+        entry["exp2_model_path"] = f"models/exp2/{EXP2_DIRECTORIES[model_name]}"
     if model_name == "B1":
         entry["hyperparameters"] = {
-            "statistic": "2023 + 2024 common-set target median",
+            "statistic": f"{' + '.join(selected_seasons)} common-set target median",
         }
     elif model_name in {"BL-E2", "BL-RNN"}:
         component_names = (
@@ -876,10 +909,10 @@ def _training_config(
         )
         entry["component_models"] = component_names
         entry["component_model_paths"] = [
-            f"models/exp2/{component}" for component in component_names
+            f"models/{model_set_name}/{component}" for component in component_names
         ]
         entry["component_weights_paths"] = [
-            f"models/exp2/{component}/weights.npz"
+            f"models/{model_set_name}/{component}/weights.npz"
             for component in component_names
         ]
         entry["blend_weight"] = float(entry["blend_weight"])
@@ -905,6 +938,10 @@ def _save_exp2_model(
     prediction_check: tuple | None = None,
     preprocessing_fit_rows: dict[str, int] | None = None,
     best_epochs_by_seed: dict[str, int] | None = None,
+    training_seasons: tuple[str, ...] | None = None,
+    validation_season: str = "2024",
+    model_set_name: str = "exp2",
+    output_dir: Path | None = None,
 ) -> None:
     metadata = _training_config(
         frozen_model,
@@ -915,8 +952,11 @@ def _save_exp2_model(
         elapsed_seconds,
         preprocessing_fit_rows or {},
         best_epochs_by_seed,
+        training_seasons,
+        validation_season,
+        model_set_name,
     )
-    path = EXP2 / EXP2_DIRECTORIES[model_name]
+    path = (output_dir or EXP2) / EXP2_DIRECTORIES[model_name]
     save_model(model, preprocessor, metadata, path)
     if prediction_check is not None:
         inputs, expected = prediction_check
@@ -926,47 +966,89 @@ def _save_exp2_model(
             raise AssertionError(f"Exp2 {model_name} does not round-trip its predictions.")
 
 
-def load_exp2_blend_components(blend_name: str) -> dict[str, object]:
+def load_exp2_blend_components(
+    blend_name: str,
+    output_dir: Path | None = None,
+    model_set_name: str = "exp2",
+) -> dict[str, object]:
     if blend_name not in {"BL-E2", "BL-RNN"}:
         raise ValueError(f"Not a frozen blend: {blend_name}")
-    path = EXP2 / EXP2_DIRECTORIES[blend_name]
+    model_dir = output_dir or EXP2
+    path = model_dir / EXP2_DIRECTORIES[blend_name]
     config = _read_json(path / "config.json")
     component_names = config.get("component_models")
     if not isinstance(component_names, list) or len(component_names) != 2:
         raise ValueError(f"{blend_name} must name exactly two exp2 components.")
     components = {}
     for component_name in component_names:
-        component_path = EXP2 / component_name
+        component_path = model_dir / component_name
         if not (component_path / "config.json").is_file():
             raise FileNotFoundError(f"Missing exp2 blend component: {component_path}")
         if not (component_path / "weights.npz").is_file():
             raise FileNotFoundError(f"Missing exp2 component weights: {component_path}")
         components[component_name] = load_model(component_path)
     if config.get("component_model_paths") != [
-        f"models/exp2/{name}" for name in component_names
+        f"models/{model_set_name}/{name}" for name in component_names
     ]:
         raise ValueError(f"{blend_name} component paths do not match its component names.")
     if config.get("component_weights_paths") != [
-        f"models/exp2/{name}/weights.npz" for name in component_names
+        f"models/{model_set_name}/{name}/weights.npz" for name in component_names
     ]:
         raise ValueError(f"{blend_name} component weights do not match its component names.")
     return components
 
 
-def _validation_mask(seasons: np.ndarray, races: np.ndarray, validation: list[str]) -> tuple[np.ndarray, np.ndarray]:
-    is_2024_validation = (seasons == "2024") & np.isin(races, validation)
-    is_training = (seasons == "2023") | ((seasons == "2024") & ~np.isin(races, validation))
-    if not is_training.any() or not is_2024_validation.any():
-        raise ValueError("Exp2 split has an empty training or validation partition.")
-    return is_training, is_2024_validation
+def _validation_mask(
+    seasons: np.ndarray,
+    races: np.ndarray,
+    validation: list[str],
+    training_seasons: tuple[str, ...] | None = None,
+    validation_season: str = "2024",
+) -> tuple[np.ndarray, np.ndarray]:
+    selected_seasons = training_seasons or TRAINING_SEASONS
+    is_validation = (seasons == validation_season) & np.isin(races, validation)
+    is_training = np.isin(seasons, selected_seasons) & ~is_validation
+    if not is_training.any() or not is_validation.any():
+        raise ValueError("Training split has an empty training or validation partition.")
+    return is_training, is_validation
 
 
-def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
-    """Train and persist the frozen set using 2023/2024 inputs only."""
-    events_X, events_y, events_meta, event_seasons = _concat_event_data(inputs)
+def train_model_set(
+    inputs: dict,
+    frozen_model: dict,
+    training_seasons: tuple[str, ...] | None = None,
+    validation_season: str = "2024",
+    output_dir: Path | None = None,
+    model_set_name: str = "exp2",
+    times_path: Path | None = None,
+) -> pd.DataFrame:
+    """Train the frozen model recipe on selected development seasons."""
+    selected_seasons = tuple(training_seasons or TRAINING_SEASONS)
+    if not selected_seasons or any(
+        season not in {"2023", "2024", "2025"} for season in selected_seasons
+    ):
+        raise ValueError(f"Unsupported training seasons: {selected_seasons}")
+    missing_seasons = set(selected_seasons) - set(inputs)
+    if missing_seasons:
+        raise ValueError(f"Missing training inputs for seasons: {sorted(missing_seasons)}")
+    if validation_season not in selected_seasons:
+        raise ValueError("The validation season must be included in the training seasons.")
+    model_output_dir = output_dir or EXP2
+    model_output_dir.mkdir(parents=True, exist_ok=True)
+    artifact_args = {
+        "training_seasons": selected_seasons,
+        "validation_season": validation_season,
+        "model_set_name": model_set_name,
+        "output_dir": model_output_dir,
+    }
+
+    events_X, events_y, events_meta, event_seasons = _concat_event_data(
+        inputs,
+        selected_seasons,
+    )
     validation = validation_races(
-        set(inputs["2024"]["event"][2]["race_id"].astype(str)),
-        "2024",
+        set(inputs[validation_season]["event"][2]["race_id"].astype(str)),
+        validation_season,
         k=5,
     )
     event_races = events_meta["race_id"].astype(str).to_numpy()
@@ -974,10 +1056,22 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         event_seasons,
         event_races,
         validation,
+        selected_seasons,
+        validation_season,
     )
     full_event_mask = np.ones(len(events_X), dtype=bool)
-    event_training_races = _race_lists(events_meta, event_seasons, full_event_mask)
-    neural_event_races = _race_lists(events_meta, event_seasons, event_train_mask)
+    event_training_races = _race_lists(
+        events_meta,
+        event_seasons,
+        full_event_mask,
+        selected_seasons,
+    )
+    neural_event_races = _race_lists(
+        events_meta,
+        event_seasons,
+        event_train_mask,
+        selected_seasons,
+    )
     timings = []
 
     def record(name: str, started: float, fit_mode: str, seed_count: int = 0) -> float:
@@ -1010,7 +1104,8 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         False,
         huber_elapsed,
         (events_X.iloc[:12], huber.predict(events_X.iloc[:12])),
-        {"2023": int(np.sum(event_seasons == "2023")), "2024": int(np.sum(event_seasons == "2024"))},
+        {season: int(np.sum(event_seasons == season)) for season in selected_seasons},
+        **artifact_args,
     )
 
     started = time.perf_counter()
@@ -1027,6 +1122,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         b1_elapsed,
         (events_X.iloc[:12], b1.predict(events_X.iloc[:12])),
         {},
+        **artifact_args,
     )
 
     started = time.perf_counter()
@@ -1046,7 +1142,12 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             preprocessor=mlp_preprocessor,
         )
         mlp_models.append(model)
-    mlp_elapsed = record("MLP", started, "early stopping on 2024 last 5 races", len(mlp_models))
+    mlp_elapsed = record(
+        "MLP",
+        started,
+        f"early stopping on {validation_season} last 5 races",
+        len(mlp_models),
+    )
     mlp_prediction = np.mean(
         np.vstack([model.predict(events_X.iloc[:12]) for model in mlp_models]),
         axis=0,
@@ -1062,23 +1163,45 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         mlp_elapsed,
         (events_X.iloc[:12], mlp_prediction),
         {
-            "2023": int(np.sum(event_train_mask & (event_seasons == "2023"))),
-            "2024": int(np.sum(event_train_mask & (event_seasons == "2024"))),
+            season: int(np.sum(event_train_mask & (event_seasons == season)))
+            for season in selected_seasons
         },
         {str(model.seed): int(model.history.best_epoch) for model in mlp_models},
+        **artifact_args,
     )
 
-    X_hist, X_ctx1, X_ctx2, _, _, rollout_y, rollout_index, rollout_seasons = _concat_rollout_data(inputs)
+    (
+        X_hist,
+        X_ctx1,
+        X_ctx2,
+        _,
+        _,
+        rollout_y,
+        rollout_index,
+        rollout_seasons,
+    ) = _concat_rollout_data(inputs, selected_seasons)
     X_context = np.concatenate([X_ctx1, X_ctx2], axis=1)
     rollout_races = rollout_index["race_id"].astype(str).to_numpy()
     rollout_train_mask, rollout_validation_mask = _validation_mask(
         rollout_seasons,
         rollout_races,
         validation,
+        selected_seasons,
+        validation_season,
     )
     rollout_full_mask = np.ones(len(rollout_y), dtype=bool)
-    rollout_training_races = _race_lists(rollout_index, rollout_seasons, rollout_full_mask)
-    neural_rollout_races = _race_lists(rollout_index, rollout_seasons, rollout_train_mask)
+    rollout_training_races = _race_lists(
+        rollout_index,
+        rollout_seasons,
+        rollout_full_mask,
+        selected_seasons,
+    )
+    neural_rollout_races = _race_lists(
+        rollout_index,
+        rollout_seasons,
+        rollout_train_mask,
+        selected_seasons,
+    )
 
     started = time.perf_counter()
     e1_config = next(model for model in frozen_model["models"] if model["name"] == "E1 event ridge")
@@ -1099,6 +1222,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         e1_elapsed,
         ((X_hist[:12], X_context[:12]), e1.predict(X_hist[:12], X_context[:12])),
         {},
+        **artifact_args,
     )
 
     event_context_names = [f"context_{index}" for index in range(X_context.shape[1])]
@@ -1120,7 +1244,12 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             preprocessor=e2_preprocessor,
         )
         e2_models.append(model)
-    e2_elapsed = record("E2 event LSTM", started, "early stopping on 2024 last 5 races", len(e2_models))
+    e2_elapsed = record(
+        "E2 event LSTM",
+        started,
+        f"early stopping on {validation_season} last 5 races",
+        len(e2_models),
+    )
     e2_prediction = np.mean(
         np.vstack([model.predict(X_hist[:12], X_context[:12]) for model in e2_models]),
         axis=0,
@@ -1136,21 +1265,32 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         e2_elapsed,
         ((X_hist[:12], X_context[:12]), e2_prediction),
         {
-            "2023": int(np.sum(rollout_train_mask & (rollout_seasons == "2023"))),
-            "2024": int(np.sum(rollout_train_mask & (rollout_seasons == "2024"))),
+            season: int(np.sum(rollout_train_mask & (rollout_seasons == season)))
+            for season in selected_seasons
         },
         {str(model.seed): int(model.history.best_epoch) for model in e2_models},
+        **artifact_args,
     )
 
-    X_seq, X_seq_context, seq_y, seq_index, seq_seasons = _concat_sequence_data(inputs)
+    X_seq, X_seq_context, seq_y, seq_index, seq_seasons = _concat_sequence_data(
+        inputs,
+        selected_seasons,
+    )
     seq_races = seq_index["race_id"].astype(str).to_numpy()
     seq_train_mask, seq_validation_mask = _validation_mask(
         seq_seasons,
         seq_races,
         validation,
+        selected_seasons,
+        validation_season,
     )
     seq_train_y = seq_y + X_seq[:, -1, 0] - np.mean(X_seq[:, -3:, 0], axis=1)
-    seq_training_races = _race_lists(seq_index, seq_seasons, seq_train_mask)
+    seq_training_races = _race_lists(
+        seq_index,
+        seq_seasons,
+        seq_train_mask,
+        selected_seasons,
+    )
 
     def fit_rollout_ensemble(model_name: str, setup_name: str, constructor):
         preprocessor = SequencePreprocessor(STEP_NAMES, CONTEXT_NAMES)
@@ -1185,7 +1325,7 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
         elapsed = record(
             model_name,
             started_at,
-            "early stopping on 2024 last 5 races",
+            f"early stopping on {validation_season} last 5 races",
             len(models),
         )
         sample_seq = X_seq[:12]
@@ -1205,10 +1345,11 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             elapsed,
             ((sample_seq, sample_ctx), expected),
             {
-                "2023": int(np.sum(seq_train_mask & (seq_seasons == "2023"))),
-                "2024": int(np.sum(seq_train_mask & (seq_seasons == "2024"))),
+                season: int(np.sum(seq_train_mask & (seq_seasons == season)))
+                for season in selected_seasons
             },
             {str(model.seed): int(model.history.best_epoch) for model in models},
+            **artifact_args,
         )
         return models, preprocessor, elapsed
 
@@ -1235,22 +1376,48 @@ def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
             blend,
             None,
             {
-                "2023": sorted(set(rollout_training_races["2023"])),
-                "2024": sorted(set(rollout_training_races["2024"])),
+                season: sorted(set(rollout_training_races[season]))
+                for season in selected_seasons
             },
             validation,
             False,
             elapsed,
             preprocessing_fit_rows={},
+            **artifact_args,
         )
-        load_exp2_blend_components(blend_name)
+        load_exp2_blend_components(
+            blend_name,
+            output_dir=model_output_dir,
+            model_set_name=model_set_name,
+        )
 
     timing_frame = pd.DataFrame(timings)
-    timing_frame.to_csv(RESULTS / "phase15_exp2_training_times.csv", index=False)
+    training_times_path = times_path
+    if training_times_path is None:
+        training_times_path = (
+            RESULTS / "phase15_exp2_training_times.csv"
+            if model_set_name == "exp2"
+            else model_output_dir / "training_times.csv"
+        )
+    training_times_path.parent.mkdir(parents=True, exist_ok=True)
+    timing_frame.to_csv(training_times_path, index=False)
     expected_names = list(MODEL_ROLES)
     if timing_frame["model"].tolist() != expected_names:
         raise AssertionError("Training-time output does not cover the frozen set in order.")
     return timing_frame
+
+
+def train_exp2_models(inputs: dict, frozen_model: dict) -> pd.DataFrame:
+    """Train and persist the frozen v1.1 set using 2023/2024 inputs only."""
+    return train_model_set(
+        inputs,
+        frozen_model,
+        training_seasons=TRAINING_SEASONS,
+        validation_season="2024",
+        output_dir=EXP2,
+        model_set_name="exp2",
+        times_path=RESULTS / "phase15_exp2_training_times.csv",
+    )
 
 
 def _sha256(path: Path) -> str:
@@ -1261,15 +1428,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def write_exp2_manifest() -> dict:
-    frozen_model = _read_json(FROZEN_PATH)
+def write_exp2_manifest(
+    frozen_model: dict | None = None,
+    output_dir: Path | None = None,
+    model_set_name: str = "exp2",
+) -> dict:
+    frozen_model = frozen_model or _read_json(FROZEN_PATH)
+    model_dir = output_dir or EXP2
     entries = []
     for model in frozen_model["models"]:
-        directory = EXP2 / EXP2_DIRECTORIES[model["name"]]
+        directory = model_dir / EXP2_DIRECTORIES[model["name"]]
         config_path = directory / "config.json"
         weights_path = directory / "weights.npz"
         if not config_path.is_file() or not weights_path.is_file():
-            raise FileNotFoundError(f"Incomplete exp2 model artifact: {directory}")
+            raise FileNotFoundError(f"Incomplete {model_set_name} model artifact: {directory}")
         config = _read_json(config_path)
         entry = {
             "name": model["name"],
@@ -1279,7 +1451,11 @@ def write_exp2_manifest() -> dict:
             "training_seasons": list(config["training_seasons"]),
             "preprocessing_fit_rows": config["preprocessing_fit_rows_by_season"],
             "early_stopping_method": config["early_stopping_method"],
-            "early_stopping_races_2024": config["early_stopping_races_2024"],
+            "early_stopping_season": config.get("early_stopping_season"),
+            "early_stopping_races": config.get(
+                "early_stopping_races",
+                config.get("early_stopping_races_2024", []),
+            ),
             "training_time_seconds": float(config["training_time_seconds"]),
         }
         if model["name"] in {"BL-E2", "BL-RNN"}:
@@ -1292,7 +1468,7 @@ def write_exp2_manifest() -> dict:
         "frozen_on": frozen_model["frozen_on"],
         "models": entries,
     }
-    manifest_path = EXP2 / "MANIFEST.json"
+    manifest_path = model_dir / "MANIFEST.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",

@@ -1,0 +1,154 @@
+{
+  "_persistence": {
+    "format_version": 1,
+    "models": [
+      {
+        "kind": "weighted_blend",
+        "weights": "model_0_weights"
+      }
+    ],
+    "preprocessor": null,
+    "weights_file": "weights.npz"
+  },
+  "best_epochs_by_seed": {},
+  "blend_weight": 0.5,
+  "component_model_paths": [
+    "models/final/HuberRidge",
+    "models/final/E2_event_lstm"
+  ],
+  "component_models": [
+    "HuberRidge",
+    "E2_event_lstm"
+  ],
+  "component_weights_paths": [
+    "models/final/HuberRidge/weights.npz",
+    "models/final/E2_event_lstm/weights.npz"
+  ],
+  "current_commit_hash": "c0a60b27e982b2db09284b934bd17a9878e32641",
+  "date": "2026-12-15",
+  "early_stopping_method": "not applicable",
+  "early_stopping_races": [],
+  "early_stopping_races_2025": [],
+  "early_stopping_season": null,
+  "early_stopping_used": false,
+  "exp2_retraining_recipe": "Train on the 2023 + 2024 + 2025 common training sets with the D-019 frozen hyperparameters and seeds; use the last five 2025 races by date for early stopping where applicable.",
+  "features": [
+    "huber_ridge_prediction",
+    "sequence_model_prediction"
+  ],
+  "frozen_on": "2026-12-15",
+  "git_commit": "c0a60b27e982b2db09284b934bd17a9878e32641",
+  "hyperparameters": {
+    "ridge_component": "Huber ridge",
+    "selected_sequence_weight": 0.5,
+    "sequence_component": "E2 event LSTM"
+  },
+  "model_path": "models/final/BLE2",
+  "model_set": "final",
+  "name": "BL-E2",
+  "preprocessing_fit_rows_by_season": {},
+  "role": "comparison",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "setupB_saved_model": "models/setupB/BLE2",
+  "target_reference": "target_pace_delta",
+  "training_races_by_season": {
+    "2023": [
+      "2023_abu_dhabi_grand_prix",
+      "2023_australian_grand_prix",
+      "2023_austrian_grand_prix",
+      "2023_azerbaijan_grand_prix",
+      "2023_bahrain_grand_prix",
+      "2023_belgian_grand_prix",
+      "2023_british_grand_prix",
+      "2023_canadian_grand_prix",
+      "2023_dutch_grand_prix",
+      "2023_hungarian_grand_prix",
+      "2023_italian_grand_prix",
+      "2023_japanese_grand_prix",
+      "2023_las_vegas_grand_prix",
+      "2023_mexico_city_grand_prix",
+      "2023_miami_grand_prix",
+      "2023_monaco_grand_prix",
+      "2023_qatar_grand_prix",
+      "2023_sao_paulo_grand_prix",
+      "2023_saudi_arabian_grand_prix",
+      "2023_spanish_grand_prix",
+      "2023_united_states_grand_prix"
+    ],
+    "2024": [
+      "2024_abu_dhabi_grand_prix",
+      "2024_australian_grand_prix",
+      "2024_austrian_grand_prix",
+      "2024_azerbaijan_grand_prix",
+      "2024_bahrain_grand_prix",
+      "2024_belgian_grand_prix",
+      "2024_british_grand_prix",
+      "2024_chinese_grand_prix",
+      "2024_dutch_grand_prix",
+      "2024_emilia_romagna_grand_prix",
+      "2024_hungarian_grand_prix",
+      "2024_italian_grand_prix",
+      "2024_japanese_grand_prix",
+      "2024_las_vegas_grand_prix",
+      "2024_mexico_city_grand_prix",
+      "2024_miami_grand_prix",
+      "2024_monaco_grand_prix",
+      "2024_qatar_grand_prix",
+      "2024_saudi_arabian_grand_prix",
+      "2024_singapore_grand_prix",
+      "2024_spanish_grand_prix",
+      "2024_united_states_grand_prix"
+    ],
+    "2025": [
+      "2025_abu_dhabi_grand_prix",
+      "2025_austrian_grand_prix",
+      "2025_azerbaijan_grand_prix",
+      "2025_bahrain_grand_prix",
+      "2025_belgian_grand_prix",
+      "2025_canadian_grand_prix",
+      "2025_chinese_grand_prix",
+      "2025_dutch_grand_prix",
+      "2025_emilia_romagna_grand_prix",
+      "2025_hungarian_grand_prix",
+      "2025_italian_grand_prix",
+      "2025_japanese_grand_prix",
+      "2025_las_vegas_grand_prix",
+      "2025_mexico_city_grand_prix",
+      "2025_monaco_grand_prix",
+      "2025_qatar_grand_prix",
+      "2025_sao_paulo_grand_prix",
+      "2025_saudi_arabian_grand_prix",
+      "2025_singapore_grand_prix",
+      "2025_spanish_grand_prix",
+      "2025_united_states_grand_prix"
+    ]
+  },
+  "training_seasons": [
+    "2023",
+    "2024",
+    "2025"
+  ],
+  "training_time_seconds": 0.0001384999995934777,
+  "validation_races": [
+    "2025_mexico_city_grand_prix",
+    "2025_sao_paulo_grand_prix",
+    "2025_las_vegas_grand_prix",
+    "2025_qatar_grand_prix",
+    "2025_abu_dhabi_grand_prix"
+  ],
+  "validation_races_2025": [
+    "2025_mexico_city_grand_prix",
+    "2025_sao_paulo_grand_prix",
+    "2025_las_vegas_grand_prix",
+    "2025_qatar_grand_prix",
+    "2025_abu_dhabi_grand_prix"
+  ],
+  "validation_season": "2025",
+  "version": "model-v2"
+}
