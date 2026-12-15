@@ -8,7 +8,9 @@ Predict, in seconds per lap, how much faster or slower a driver's first two comp
 
 **Huber ridge beat B1 on 2025: the 95% CI of the MAE difference is entirely below zero.** Huber ridge MAE was 0.522 s/lap and B1 MAE was 0.664 s/lap, a difference of -0.142 s/lap. The independently recomputed race-bootstrap 95% CI for MAE(Huber) − MAE(B1) is -0.193 to -0.094 s/lap (2,000 resamples, seed 0).
 
-An average Huber absolute error of 0.522 s/lap corresponds to about 1.04 s across the two-lap target window. That is the typical size of the model's miss on the predicted two-lap time gain, not a guaranteed race-time loss.
+**Huber ridge beat B1 on 2026: the 95% CI of the MAE difference is entirely below zero.** Huber ridge MAE was 0.491 s/lap and B1 MAE was 0.640 s/lap. The race-bootstrap 95% CI for the difference is -0.216 to -0.092 s/lap (2,000 resamples, seed 0).
+
+The Huber MAEs correspond to about 1.04 s (2025) and 0.98 s (2026) across the two-lap target window. These are typical absolute errors on the predicted time gain, not guaranteed race-time losses.
 
 ## 3. All nine models
 
@@ -96,7 +98,7 @@ Without races flagged for a mandated stint limit or mandatory-stop rule: sensiti
 
 The mean actual target was -1.55 s/lap, compared with the model-v2 B1 training median of -1.38 s/lap.
 
-## 5. Model X-Ray
+## 5. Model X-Ray (2025 backtest)
 
 The source is the committed Phase 16 predictions file, SHA-256 `71de340225c886d1d44181d9f7045b348bea9218379e0dd9edd011f19780eb7d`. It contains 375 stops from 21 races. The actual target has SD 0.834 s/lap. Huber's prediction SD is 0.409 s/lap, compared with 0.000 s/lap for B1.
 
@@ -268,15 +270,15 @@ The estimated run time was 2.8 minutes; the successful run took 43.3 seconds.
 ## 8. Known limitations
 
 - The event filter covers dry, eligible stops. Australia and Britain were excluded as wet races. Miami was excluded because of ambiguous stint boundaries and incorrect stint progression in the 2025 timing data.
-- Monaco is unusual: 2024 pace was managed, and a mandatory two-stop rule applied in 2025. The official metric keeps Monaco; the separate sensitivity table removes it.
-- There are 790 training events across 2023–2024. The lap-level sequence models have many more training windows, but only a small fraction are rebound windows.
+- Monaco is unusual: 2024 pace was managed, and a mandatory two-stop rule applied in 2025 and 2026. The official metrics keep Monaco; both without-Monaco cuts are reported separately as sensitivities.
+- Training sizes were 790 events for model-v1.1 (2023–2024) and 1,165 events for model-v2 (2023–2025). The lap-level sequence models have many more training windows, but only a small fraction are rebound windows.
 - Restart laps occur in some old-stint clean-lap lists (176 memberships across 2023/2024); this was documented as a limitation, not changed after scoring.
 - The 2026 Bahrain Grand Prix was held at Sepang International Circuit, Malaysia (D-026). The pipeline used circuit information from `session_info.json`; no feature change was needed.
 - Las Vegas 2026 had no eligible stops because of safety cars.
 
 ## 9. What I would try next
 
-- Keep testing sequence models on development data with more whole races before changing architectures; RNN MAE fell from 1.267 s/lap at 25% to 0.615 s/lap at 75%, then rose to 0.619 s/lap at 100%.
+- Study the 2026 level shift: stops gained about 0.17 s/lap more than the training median, and the baseline missed it while Huber ridge's bias stayed near zero. Identify which features absorbed it, as analysis only, since no unseen season remains.
 - Test a feature-level model that preserves the direct old-stint pace summary, since the 2024 Old-stint permutation increased Huber MAE by 0.138 s and the sequence inputs only receive the lap sequence.
 - Improve event eligibility and stint-boundary quality for Miami, based on the recorded 2025 timing limitation; make that change on development data before any new test season.
 - Examine two-step rollout training or loss targets if the 2024 step-2 errors exceed step 1; the saved Setup B diagnostics quantify that difference.

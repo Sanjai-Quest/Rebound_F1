@@ -20,7 +20,7 @@ Huber ridge beat the training-median baseline B1 on both unseen test seasons: 20
 
 ## Method
 
-The raw timing and weather inputs come from TracingInsights' [2023](https://github.com/TracingInsights/2023), [2024](https://github.com/TracingInsights/2024), and [2025 archive](https://github.com/TracingInsights-Archive/2025) repositories. The 2023 and 2024 data are distributed under MIT; the 2025 archive is distributed under Apache-2.0. Attribute the data to TracingInsights contributors and follow the individual repository license terms when redistributing it.
+The raw timing and weather inputs come from TracingInsights' [2023](https://github.com/TracingInsights/2023), [2024](https://github.com/TracingInsights/2024), [2025 archive](https://github.com/TracingInsights-Archive/2025), and [2026](https://github.com/TracingInsights/2026) repositories. The 2023 and 2024 data are distributed under MIT; the 2025 archive and 2026 repository are distributed under Apache-2.0. Attribute the data to TracingInsights contributors and follow the individual repository license terms when redistributing it.
 
 An event is a tyre-replacement stop with two complete racing laps after the out-lap and three clean laps before pit-in. The target is the mean of the first two post-stop lap times minus the mean of the three pre-stop lap times, in seconds per lap. Negative values mean the driver was faster after the stop. Prediction is made at the end of the out-lap. Features are grouped as:
 
