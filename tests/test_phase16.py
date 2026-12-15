@@ -1,3 +1,7 @@
+import hashlib
+import subprocess
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,6 +11,8 @@ from experiments.run_phase16 import (
     FIT_CLASSES,
     MODEL_DIRECTORIES,
     PREDICTION_COLUMNS,
+    _without_monaco,
+    main,
     no_fit_guard,
     score_season,
 )
@@ -113,6 +119,141 @@ def test_recurrent_rollout_receives_individual_ensemble_members(
 
     assert received == members
     np.testing.assert_array_equal(predictions, np.array([3.0, 5.0]))
+
+
+def _init_git_repo(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["git", "init", str(path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(path), "config", "user.name", "Phase 16 tests"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(path), "config", "user.email", "phase16-tests@example.invalid"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _score_cli(output_dir: Path) -> list[str]:
+    return [
+        "--score-season",
+        "2024",
+        "--models",
+        "models/setupB",
+        "--output-dir",
+        str(output_dir),
+    ]
+
+
+def _commit_prediction_files(output_dir: Path) -> None:
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(output_dir),
+            "add",
+            "results/phase16_predictions_2024.csv",
+            "results/phase16_predictions_2024.sha256",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(output_dir), "commit", "-m", "Commit 2024 test predictions"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_score_cli_writes_hash_and_refuses_a_second_run(tmp_path, capsys):
+    output_dir = tmp_path / "score-output"
+    assert main(_score_cli(output_dir)) == 0
+    printed = capsys.readouterr()
+    assert "Structural summary for 2024" in printed.out
+    prediction_path = output_dir / "results" / "phase16_predictions_2024.csv"
+    checksum_path = output_dir / "results" / "phase16_predictions_2024.sha256"
+    digest = hashlib.sha256(prediction_path.read_bytes()).hexdigest()
+    assert checksum_path.read_text(encoding="ascii").startswith(digest)
+    written = pd.read_csv(prediction_path)
+    assert written.columns.tolist() == [
+        "event_id",
+        "race_id",
+        "driver_id",
+        "target_pace_delta",
+        *PREDICTION_COLUMNS.values(),
+    ]
+
+    assert main(_score_cli(output_dir)) == 1
+    failed = capsys.readouterr()
+    assert "Refusing to score again" in failed.err
+    run_log = (output_dir / "reports" / "phase16_run_log.md").read_text(encoding="utf-8")
+    assert "status=success" in run_log
+    assert "status=failed" in run_log
+
+
+def test_metrics_refuses_uncommitted_predictions_and_hash_mismatch(tmp_path, capsys):
+    uncommitted_dir = tmp_path / "uncommitted"
+    _init_git_repo(uncommitted_dir)
+    assert main(_score_cli(uncommitted_dir)) == 0
+    assert main(["--metrics", "2024", "--output-dir", str(uncommitted_dir)]) == 1
+    assert "not tracked and committed" in capsys.readouterr().err
+
+    mismatch_dir = tmp_path / "mismatched"
+    _init_git_repo(mismatch_dir)
+    assert main(_score_cli(mismatch_dir)) == 0
+    checksum_path = mismatch_dir / "results" / "phase16_predictions_2024.sha256"
+    checksum_path.write_text(f"{'0' * 64}  phase16_predictions_2024.csv\n", encoding="ascii")
+    _commit_prediction_files(mismatch_dir)
+    assert main(["--metrics", "2024", "--output-dir", str(mismatch_dir)]) == 1
+    assert "SHA-256 mismatch" in capsys.readouterr().err
+
+
+def test_metrics_cli_reports_2024_setupb_metrics_in_temp_output(tmp_path, capsys):
+    output_dir = tmp_path / "metrics-output"
+    _init_git_repo(output_dir)
+    assert main(_score_cli(output_dir)) == 0
+    _commit_prediction_files(output_dir)
+
+    assert main(["--metrics", "2024", "--output-dir", str(output_dir)]) == 0
+    printed = capsys.readouterr().out
+    assert "Huber ridge MAE: 0.518" in printed
+    assert any(
+        sentence in printed
+        for sentence in (
+            "Huber ridge beat B1 on 2024: the 95% CI of the MAE difference is entirely below zero.",
+            "Huber ridge did not clearly beat B1 on 2024: the 95% CI of the MAE difference includes zero.",
+            "Huber ridge was worse than B1 on 2024: the 95% CI of the MAE difference is entirely above zero.",
+        )
+    )
+    report = (output_dir / "reports" / "phase16_backtest.md").read_text(encoding="utf-8")
+    assert "## Official result" in report
+    assert "## Sensitivity, not the official result" in report
+    assert len(list((output_dir / "reports" / "figures").glob("phase16_*.png"))) == 4
+
+
+def test_monaco_filter_removes_exactly_monaco_2024_rows():
+    scored = score_season("2024", "models/setupB")
+    monaco = scored["race_id"].astype(str).str.contains("monaco", case=False, regex=False)
+    filtered = _without_monaco(scored)
+
+    assert len(scored) - len(filtered) == int(monaco.sum())
+    assert set(filtered["event_id"]) == set(scored.loc[~monaco, "event_id"])
+    assert not filtered["race_id"].astype(str).str.contains(
+        "monaco",
+        case=False,
+        regex=False,
+    ).any()
 
 
 def test_every_preprocessor_and_model_fit_raises_under_guard():
