@@ -222,9 +222,33 @@
       },
       "evaluate": {
         "2026": {
-          "race_ids": [],
-          "sealed": true,
-          "note": "Sealed: no 2026 race identifiers or data were loaded."
+          "race_ids": [
+            "2026_abu_dhabi_grand_prix",
+            "2026_australian_grand_prix",
+            "2026_austrian_grand_prix",
+            "2026_azerbaijan_grand_prix",
+            "2026_bahrain_grand_prix",
+            "2026_barcelona_grand_prix",
+            "2026_belgian_grand_prix",
+            "2026_british_grand_prix",
+            "2026_canadian_grand_prix",
+            "2026_chinese_grand_prix",
+            "2026_dutch_grand_prix",
+            "2026_hungarian_grand_prix",
+            "2026_italian_grand_prix",
+            "2026_japanese_grand_prix",
+            "2026_las_vegas_grand_prix",
+            "2026_mexico_city_grand_prix",
+            "2026_miami_grand_prix",
+            "2026_monaco_grand_prix",
+            "2026_qatar_grand_prix",
+            "2026_sao_paulo_grand_prix",
+            "2026_singapore_grand_prix",
+            "2026_spanish_grand_prix",
+            "2026_united_states_grand_prix"
+          ],
+          "sealed": false,
+          "note": "Populated by the owner-run authorized 2026 manifest stage."
         }
       },
       "purpose": "single final evaluation after all model decisions are frozen"
@@ -963,6 +987,6 @@
     "exp2_backtest is scored once per frozen model version. If anything changes after seeing 2025 results, the change must be logged and 2025 no longer counts as unseen for that version.",
     "exp3_final runs once. Nothing may be tuned on it.",
     "Folds are grouped by race; laps, events and sequence samples from one race never cross a fold boundary.",
-    "The 2026 final split is represented as sealed and no 2026 race identifiers or data have been inspected."
+    "The owner-run authorized manifest stage populates the 2026 final split; agent access remains forbidden."
   ]
 }
