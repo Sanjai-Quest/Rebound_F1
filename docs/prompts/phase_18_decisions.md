@@ -92,3 +92,13 @@
 **Why.** The project rule is "never commit while any test fails". The record should show where that slipped and that it was fixed without touching the result.
 
 **Alternatives not chosen.** Moving the pushed `final-2026` tag (rewrites published history). Editing configs/frozen_model.json to match (alters the model-v1.1 record).
+
+## D-026: Correction to D-023 — the 2026 Bahrain Grand Prix was held at Sepang
+
+**Correction.** D-023 says Bahrain and Saudi Arabia were cancelled and the 2026 season had 22 races. Bahrain was cancelled in April but rescheduled: F1 announced in July that the Bahrain Grand Prix would run at Sepang International Circuit, Malaysia, on 4 October 2026. The season had 23 races. The pipeline's 23 normalized races and the 10 Bahrain stops in the 2026 predictions are correct race data and stay in every result.
+
+**Effect on race flags: none.** No lap-count stint limit was imposed at Sepang, so Qatar (27 laps) remains the only flagged 2026 race.
+
+**Effect on features.** circuit_id is derived from session_info. No effect.
+
+**Why it was caught late.** The reviewer checked the calendar against news of the April cancellation and missed the July rescheduling. The pipeline's race count was right.
