@@ -2,21 +2,21 @@
 
 REBOUND studies whether a driver's pace improves or worsens after a tyre replacement. The estimate can inform how strategists compare pit-stop timing and tyre choices, but it does not model the full race or predict finishing position.
 
-On 375 eligible 2025 stops across 21 races, Huber ridge had an MAE of 0.522 s/lap, compared with 0.664 s/lap for the training-median baseline B1, a difference of -0.142 s/lap. The race-level bootstrap 95% confidence interval for the MAE difference was -0.193 to -0.094 s/lap. The corresponding mean absolute miss over the two-lap target window is about 1.04 s.
+Huber ridge beat the training-median baseline B1 on both unseen test seasons: 2025 (0.522 vs 0.664 s/lap, race-level bootstrap 95% CI for the MAE difference −0.193 to −0.094) and 2026 (0.491 vs 0.640 s/lap, CI −0.216 to −0.092). The 2026 test was the first under new car and tyre rules; model-v2 was trained on 2023–2025.
 
-## 2025 results
+## 2025 and 2026 results
 
-| Model | MAE (s/lap) |
-| --- | ---: |
-| Huber ridge | 0.522 |
-| MLP | 0.528 |
-| BL-RNN | 0.568 |
-| BL-E2 | 0.569 |
-| E1 event ridge | 0.619 |
-| E2 event LSTM | 0.640 |
-| RNN V4 rollout | 0.644 |
-| LSTM V4 rollout | 0.648 |
-| B1 | 0.664 |
+| Model | 2025 exp2 MAE (s/lap) | 2026 model-v2 MAE (s/lap) |
+| --- | ---: | ---: |
+| Huber ridge | 0.522 | 0.491 |
+| MLP | 0.528 | 0.489 |
+| BL-RNN | 0.568 | 0.529 |
+| BL-E2 | 0.569 | 0.532 |
+| E1 event ridge | 0.619 | 0.613 |
+| E2 event LSTM | 0.640 | 0.635 |
+| RNN V4 rollout | 0.644 | 0.630 |
+| LSTM V4 rollout | 0.648 | 0.641 |
+| B1 | 0.664 | 0.640 |
 
 ## Method
 
@@ -41,15 +41,17 @@ All models are NumPy/pandas implementations and run on CPU:
 - **BL-E2:** equal-weight blend of Huber ridge and E2.
 - **BL-RNN:** equal-weight blend of Huber ridge and RNN V4.
 
-Model development used 2023 and 2024 training rows; the last five 2024 races were held out for early stopping where applicable. The nine models were frozen as `model-v1.1` and scored once on 2025. RNN and LSTM ensemble members were rolled out separately and their predictions averaged, matching the 2024 evaluation. The 2026 season remains sealed.
+Model development used 2023 and 2024 training rows; the last five 2024 races were held out for early stopping where applicable. The nine models were frozen as `model-v1.1` and scored once on 2025. The same nine-model recipe was trained on 2023–2025 as `model-v2` and scored once on 2026. RNN and LSTM ensemble members were rolled out separately and their predictions averaged, matching the earlier evaluations.
 
 ## Result protection
 
 - The 2025 protocol was committed and tagged `prereg-2025` before backtest scoring.
-- No model was fit, scaled, retuned, reselected, or reweighted on 2025 rows.
+- `model-v1.1` was not fit, scaled, retuned, reselected, or reweighted on 2025 rows. The pre-registered `model-v2` recipe included 2025 only in its planned final training.
 - The project owner committed the one-shot predictions and SHA-256 before computing backtest metrics.
 - The recurrent scorer was corrected under D-015 to score per seed, then average; the frozen weights were not changed.
 - Phase 17 analysis reads 2025 outcomes only from the hash-verified predictions file. Context for its six examples comes from approved fields matched by event ID.
+- The 2026 protocol was pushed under `prereg-2026` before download. The project owner ran the pipeline, one-shot scoring, and metrics; predictions and their SHA-256 were committed before metrics.
+- The 2026 result is tagged `final-2026`. `final-2026.1` records the later test and audit bookkeeping fix; it did not change predictions, metrics, or the verdict.
 
 ## Reproduce
 
@@ -108,7 +110,7 @@ python experiments\run_phase16.py --metrics 2025
 
 ## Limitations
 
-See [Known limitations](reports/final_results.md#7-known-limitations) in the final report. The report also includes the full model comparison, the learning curve, the fixed-rule example stops, and the 2025 scoring record.
+See [Known limitations](reports/final_results.md#8-known-limitations) in the final report. The report also includes the model comparisons, the learning curve, fixed-rule example stops, and both test-season records.
 
 ## Project records
 

@@ -54,7 +54,49 @@ An average Huber absolute error of 0.522 s/lap corresponds to about 1.04 s acros
 | LSTM V4 rollout | 356 | 0.609 | 0.773 | 0.130 |
 | B1 | 356 | 0.627 | 0.779 | 0.019 |
 
-## 4. Model X-Ray
+## 4. 2026 final test
+
+**Huber ridge beat B1 on 2026: the 95% CI of the MAE difference is entirely below zero.** Huber ridge MAE was 0.491 s/lap and B1 MAE was 0.640 s/lap, a difference of -0.149 s/lap. The race-level bootstrap 95% CI for MAE(Huber) − MAE(B1) was -0.216 to -0.092 s/lap (2,000 resamples, seed 0).
+
+### All nine model-v2 models
+
+| model | n | MAE (s/lap) | RMSE (s/lap) | Bias (s/lap) |
+| --- | ---: | ---: | ---: | ---: |
+| MLP | 254 | 0.489 | 0.734 | 0.023 |
+| Huber ridge | 254 | 0.491 | 0.732 | 0.009 |
+| BL-RNN | 254 | 0.529 | 0.772 | 0.087 |
+| BL-E2 | 254 | 0.532 | 0.782 | 0.070 |
+| E1 event ridge | 254 | 0.613 | 0.858 | 0.072 |
+| RNN V4 rollout | 254 | 0.630 | 0.904 | 0.164 |
+| E2 event LSTM | 254 | 0.635 | 0.913 | 0.131 |
+| B1 | 254 | 0.640 | 0.907 | 0.172 |
+| LSTM V4 rollout | 254 | 0.641 | 0.912 | 0.191 |
+
+### model-v1.1 versus model-v2 on the same 2026 events
+
+| model | n | model-v1.1 MAE (s/lap) | model-v2 MAE (s/lap) |
+| --- | ---: | ---: | ---: |
+| Huber ridge | 254 | 0.485 | 0.491 |
+| B1 | 254 | 0.639 | 0.640 |
+| MLP | 254 | 0.487 | 0.489 |
+| E1 event ridge | 254 | 0.636 | 0.613 |
+| E2 event LSTM | 254 | 0.634 | 0.635 |
+| RNN V4 rollout | 254 | 0.660 | 0.630 |
+| LSTM V4 rollout | 254 | 0.686 | 0.641 |
+| BL-E2 | 254 | 0.540 | 0.532 |
+| BL-RNN | 254 | 0.550 | 0.529 |
+
+The paired race-bootstrap CI for MAE(model-v2 Huber) − MAE(model-v1.1 Huber) was 0.007 s/lap [-0.010, 0.022] (2,000 resamples, seed 0).
+
+### Sensitivity, not the official result
+
+Without Monaco: sensitivity, not the official result. Huber ridge MAE was 0.474 s/lap and B1 MAE was 0.626 s/lap; the difference was -0.153 s/lap with a 95% race-bootstrap CI of -0.223 to -0.094.
+
+Without races flagged for a mandated stint limit or mandatory-stop rule: sensitivity, not the official result. This cut removes Qatar. Huber ridge MAE was 0.495 s/lap and B1 MAE was 0.651 s/lap; the difference was -0.156 s/lap with a 95% race-bootstrap CI of -0.231 to -0.096.
+
+The mean actual target was -1.55 s/lap, compared with the model-v2 B1 training median of -1.38 s/lap.
+
+## 5. Model X-Ray
 
 The source is the committed Phase 16 predictions file, SHA-256 `71de340225c886d1d44181d9f7045b348bea9218379e0dd9edd011f19780eb7d`. It contains 375 stops from 21 races. The actual target has SD 0.834 s/lap. Huber's prediction SD is 0.409 s/lap, compared with 0.000 s/lap for B1.
 
@@ -121,7 +163,7 @@ The Monaco BEA stop shows the main result in one case: the actual gain was -3.00
 
 Method note: Tyre age, compounds, out-lap delta, pit-in lap and pit-window-yellow context for the six examples were read only from `data/processed/rebound_features_2025.csv`, matched by event_id after verifying the committed predictions SHA-256. No other 2025 file was opened.
 
-## 5. Why the sequence models fell short
+## 6. Why the sequence models fell short
 
 ### Shrinkage to the mean
 
@@ -213,23 +255,26 @@ The estimated run time was 2.8 minutes; the successful run took 43.3 seconds.
 
 ![2023-to-2024 learning curve](figures/phase17_learning_curve.png)
 
-## 6. How the result was protected
+## 7. How the result was protected
 
 - [`model-v1`](https://github.com/Sanjai-Quest/Rebound_F1/tree/model-v1) remains the historical freeze at [69beef4](https://github.com/Sanjai-Quest/Rebound_F1/commit/69beef47fbbaa53885da902969b3f0e586a78fe0). [`model-v1.1`](https://github.com/Sanjai-Quest/Rebound_F1/tree/model-v1.1) was reissued after the preprocessing-fit correction and is the frozen set used for backtesting.
 - The scoring method was committed at [b1f34cc](https://github.com/Sanjai-Quest/Rebound_F1/commit/b1f34cc32d21ee676a649a8a102c5592502203d7) before predictions; [`prereg-2025`](https://github.com/Sanjai-Quest/Rebound_F1/tree/prereg-2025) marks the protocol at [a1be957](https://github.com/Sanjai-Quest/Rebound_F1/commit/a1be9578c885e50e358dbcb91320408fce7acccb).
 - The scorer correction restoring per-seed recurrent rollouts is [e101575](https://github.com/Sanjai-Quest/Rebound_F1/commit/e101575c5cad950965271420a00e918170a93fe6). It superseded D-014 with D-015; both recurrent ensembles are scored per seed and then averaged.
 - The project owner ran the one-shot 2025 scoring. Predictions and their SHA-256 were committed at [5835f74](https://github.com/Sanjai-Quest/Rebound_F1/commit/5835f740da793b68b9b0c61e729252ddfb2e09ad) before metrics; Phase 17 uses that verified CSV for 2025 outcomes and reads only approved context fields for the six examples.
 - The backtest results were committed at [aa9e833](https://github.com/Sanjai-Quest/Rebound_F1/commit/aa9e83343ceed792d74fc2c08432a5019da4b6c9) and tagged [`backtest-2025`](https://github.com/Sanjai-Quest/Rebound_F1/tree/backtest-2025).
+- The 2026 protocol was pushed under `prereg-2026` before download. The project owner ran the pipeline, one-shot scoring, and metrics; the predictions and SHA-256 were committed before metrics.
+- The 2026 result was tagged `final-2026`. `final-2026.1` records the later test and audit bookkeeping correction; the predictions, metrics, and verdict did not change.
 
-## 7. Known limitations
+## 8. Known limitations
 
 - The event filter covers dry, eligible stops. Australia and Britain were excluded as wet races. Miami was excluded because of ambiguous stint boundaries and incorrect stint progression in the 2025 timing data.
 - Monaco is unusual: 2024 pace was managed, and a mandatory two-stop rule applied in 2025. The official metric keeps Monaco; the separate sensitivity table removes it.
 - There are 790 training events across 2023–2024. The lap-level sequence models have many more training windows, but only a small fraction are rebound windows.
 - Restart laps occur in some old-stint clean-lap lists (176 memberships across 2023/2024); this was documented as a limitation, not changed after scoring.
-- The 2026 holdout remains sealed and was not opened or tested.
+- The 2026 Bahrain Grand Prix was held at Sepang International Circuit, Malaysia (D-026). The pipeline used circuit information from `session_info.json`; no feature change was needed.
+- Las Vegas 2026 had no eligible stops because of safety cars.
 
-## 8. What I would try next
+## 9. What I would try next
 
 - Keep testing sequence models on development data with more whole races before changing architectures; RNN MAE fell from 1.267 s/lap at 25% to 0.615 s/lap at 75%, then rose to 0.619 s/lap at 100%.
 - Test a feature-level model that preserves the direct old-stint pace summary, since the 2024 Old-stint permutation increased Huber MAE by 0.138 s and the sequence inputs only receive the lap sequence.
