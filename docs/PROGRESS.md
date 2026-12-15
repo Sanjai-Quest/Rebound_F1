@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 15.1 â€” Corrected Model-v1.1 Freeze (**Gate ready; awaiting student approval**)
-- **Next Phase:** Awaiting the approved next-phase prompt
+- **Current Phase:** Phase 17 â€” Model X-Ray and final results (**Complete**)
+- **Next Phase:** Phase 18 proposal; 2026 requires separate pre-registration and authorization
 - **Last Updated:** 2026-12-15
 
 ---
@@ -35,6 +35,7 @@
 | **Phase 15** | D-008 headline override, 2024 error analysis, model-v1 freeze and exp2 training | Complete | Huber ridge headline; exactly 9 models per student correction; exp2 trained from 2023/2024 only; full pytest suite: 98 passed; leakage/integrity audit: 10/10 passed |
 | **Phase 15.1** | Corrected preprocessing fit rows, exp2 freeze manifest, 2024 error-report fix-ups | Gate ready | Nine exp2 models retrained; full pytest suite: 103 passed; 2023/2024-scoped integrity audit: 10/10 passed; no 2025 data files opened |
 | **Phase 16** | 2025 backtest of frozen model-v1.1 | Complete | Huber ridge beat B1 on 2025 (MAE 0.522 vs 0.664 s/lap; race-bootstrap 95% CI of difference −0.193 to −0.094); pre-registered at prereg-2025; full pytest suite: 113 passed; audit 10/10; tagged backtest-2025 |
+| **Phase 17** | 2025 model X-Ray, diagnostics, 2023-to-2024 learning curve, and final write-up | Complete | Huber 2025 MAE 0.522 s/lap; learning curve trained on 2023 and evaluated on 2024; pytest 118 passed; audit 10/10; tagged results-v1 |
 
 ---
 
@@ -177,6 +178,13 @@
 - The official result was recomputed independently from the predictions file and matched exactly.
 
 **Gate:** pytest 113 passed; audit 10/10, including raw SHA-256 checks for 2023–2025, with the 2026 holdout still sealed.
+
+## Phase 17 Summary
+
+- [final_results.md](../reports/final_results.md) records the verified 2025 model comparison, the six fixed-rule examples, diagnostics, and the 2023-to-2024 learning curve. [README.md](../README.md) is updated for a first-time reader.
+- The 2025 analysis used the committed predictions after SHA-256 verification; event context was read only for the six selected stops. No 2025 rows were used for fitting, and 2026 remains sealed.
+- The learning-curve estimate was 2.8 minutes; the 2023-to-2024 run completed in 43.3 seconds. RNN MAE fell from 1.267 s/lap at 25% of 2023 races to 0.615 s/lap at 75%, then rose to 0.619 s/lap at 100%; E2 did not improve from 75% to 100%.
+- Final gate: 118 tests passed; the leakage/integrity audit passed 10/10; the frozen-file diff is empty and the committed prediction SHA-256 still matches.
 
 ---
 
