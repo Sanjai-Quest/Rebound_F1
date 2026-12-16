@@ -2,8 +2,8 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 18 - Final training and 2026 final-test tooling (**Owner run pending**)
-- **Next Phase:** Owner-run 2026 download, pipeline, one-shot scoring and metrics
+- **Current Phase:** Phase 19 - REBOUND Pit Wall replay app (**Cloud deployment pending**)
+- **Next Phase:** Owner deployment to Streamlit Community Cloud
 - **Last Updated:** 2026-12-15
 
 ---
@@ -36,7 +36,8 @@
 | **Phase 15.1** | Corrected preprocessing fit rows, exp2 freeze manifest, 2024 error-report fix-ups | Gate ready | Nine exp2 models retrained; full pytest suite: 103 passed; 2023/2024-scoped integrity audit: 10/10 passed; no 2025 data files opened |
 | **Phase 16** | 2025 backtest of frozen model-v1.1 | Complete | Huber ridge beat B1 on 2025 (MAE 0.522 vs 0.664 s/lap; race-bootstrap 95% CI of difference −0.193 to −0.094); pre-registered at prereg-2025; full pytest suite: 113 passed; audit 10/10; tagged backtest-2025 |
 | **Phase 17** | 2025 model X-Ray, diagnostics, 2023-to-2024 learning curve, and final write-up | Complete | Huber 2025 MAE 0.522 s/lap; learning curve trained on 2023 and evaluated on 2024; pytest 118 passed; audit 10/10; tagged results-v1 |
-| **Phase 18** | Final model-v2 training and owner-run 2026 scoring/metrics tooling | Owner run pending | model-v2 frozen; 2025 scorer reproduction < 1e-9; pytest 136 passed; audit 10/10; no 2026 holdout files accessed |
+| **Phase 18** | Final model-v2 training and owner-run 2026 scoring/metrics tooling | Complete | model-v2 frozen; owner-run final test recorded; pytest and audit gates passed; 2026 predictions and metrics unchanged in Phase 19 |
+| **Phase 19** | Build and package the REBOUND Pit Wall replay app | Complete (Cloud deployment pending) | Checked 1.72 MB app bundle from committed, hash-verified results; 161 pytest tests passed; audit 10/10; screenshots captured for six pages at desktop and phone widths |
 
 ---
 
@@ -186,6 +187,13 @@
 - The 2025 analysis used the committed predictions after SHA-256 verification; event context was read only for the six selected stops. No 2025 rows were used for fitting, and 2026 remains sealed.
 - The learning-curve estimate was 2.8 minutes; the 2023-to-2024 run completed in 43.3 seconds. RNN MAE fell from 1.267 s/lap at 25% of 2023 races to 0.615 s/lap at 75%, then rose to 0.619 s/lap at 100%; E2 did not improve from 75% to 100%.
 - Final gate: 118 tests passed; the leakage/integrity audit passed 10/10; the frozen-file diff is empty and the committed prediction SHA-256 still matches.
+
+## Phase 19 Summary
+
+- The six-page Streamlit app replays committed 2024–2026 results from the checked `app/data/` bundle. Its what-if page uses only the frozen model-v2 Huber ridge weights; no models, predictions or metrics were changed.
+- The bundle contains 441 / 375 / 254 stops and 12,810 selected lap rows; its size is below the 5 MB limit. The 2024 blend rows are marked as derived and checked against the committed Phase 14 blend metrics.
+- D-027–D-029 record display-only reads, the app framework and its unbranded visual design. The deployment guide is in `app/README.md`; the live URL is pending the owner's Streamlit Community Cloud deployment.
+- Final validation: 161 pytest tests passed and the integrity audit passed 10/10. A clean-clone, no-data-folder smoke setup remains the final deployment check.
 
 ---
 

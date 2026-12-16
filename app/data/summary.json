@@ -1,0 +1,348 @@
+{
+  "derived_prediction_columns": {
+    "2024": {
+      "BL-E2": {
+        "formula": "0.5 * huber_ridge + 0.5 * event_sequence_lstm",
+        "source": "results/phase13_predictions_setupB.csv",
+        "source_sha256": "923c69d13aaf8eaa346cdaf29ff6915a9c97b1423b65f345da0a2ceb8876d02d",
+        "validated_mae_s_per_lap": 0.552401,
+        "validation": "results/phase14_blends.csv"
+      },
+      "BL-RNN": {
+        "formula": "0.5 * huber_ridge + 0.5 * rnn_variant",
+        "source": "results/phase13_predictions_setupB.csv",
+        "source_sha256": "923c69d13aaf8eaa346cdaf29ff6915a9c97b1423b65f345da0a2ceb8876d02d",
+        "validated_mae_s_per_lap": 0.563005,
+        "validation": "results/phase14_blends.csv"
+      }
+    }
+  },
+  "official_test_results": {
+    "2025": {
+      "b1_mae_s_per_lap": 0.664,
+      "ci_high_s_per_lap": -0.094,
+      "ci_low_s_per_lap": -0.193,
+      "difference_s_per_lap": -0.142,
+      "huber_mae_s_per_lap": 0.522
+    },
+    "2026": {
+      "b1_mae_s_per_lap": 0.64,
+      "ci_high_s_per_lap": -0.092,
+      "ci_low_s_per_lap": -0.216,
+      "difference_s_per_lap": -0.149,
+      "huber_mae_s_per_lap": 0.491
+    }
+  },
+  "seasons": {
+    "2024": {
+      "label": "Validation",
+      "models": {
+        "b1": {
+          "mae_s_per_lap": 0.6389289493575244,
+          "reported_mae_s_per_lap": 0.639,
+          "within_0_25_share": 0.2834467120181406,
+          "within_0_5_share": 0.5102040816326531,
+          "within_1_0_share": 0.780045351473923
+        },
+        "bl_e2": {
+          "mae_s_per_lap": 0.5524006084840891,
+          "reported_mae_s_per_lap": 0.552,
+          "within_0_25_share": 0.30385487528344673,
+          "within_0_5_share": 0.5328798185941043,
+          "within_1_0_share": 0.8390022675736961
+        },
+        "bl_rnn": {
+          "mae_s_per_lap": 0.5630052763170328,
+          "reported_mae_s_per_lap": 0.563,
+          "within_0_25_share": 0.30839002267573695,
+          "within_0_5_share": 0.5487528344671202,
+          "within_1_0_share": 0.8458049886621315
+        },
+        "e1_event_ridge": {
+          "mae_s_per_lap": 0.5880788112868836,
+          "reported_mae_s_per_lap": 0.588,
+          "within_0_25_share": 0.30839002267573695,
+          "within_0_5_share": 0.5374149659863946,
+          "within_1_0_share": 0.8140589569160998
+        },
+        "e2_event_lstm": {
+          "mae_s_per_lap": 0.6216256080100343,
+          "reported_mae_s_per_lap": 0.622,
+          "within_0_25_share": 0.2834467120181406,
+          "within_0_5_share": 0.5170068027210885,
+          "within_1_0_share": 0.7891156462585034
+        },
+        "huber_ridge": {
+          "mae_s_per_lap": 0.5183010881705119,
+          "reported_mae_s_per_lap": 0.518,
+          "within_0_25_share": 0.3197278911564626,
+          "within_0_5_share": 0.6054421768707483,
+          "within_1_0_share": 0.8752834467120182
+        },
+        "lstm_v4": {
+          "mae_s_per_lap": 0.7475979744960561,
+          "reported_mae_s_per_lap": 0.748,
+          "within_0_25_share": 0.21541950113378686,
+          "within_0_5_share": 0.42630385487528344,
+          "within_1_0_share": 0.7301587301587301
+        },
+        "mlp": {
+          "mae_s_per_lap": 0.5516546087116772,
+          "reported_mae_s_per_lap": 0.552,
+          "within_0_25_share": 0.30385487528344673,
+          "within_0_5_share": 0.5736961451247166,
+          "within_1_0_share": 0.8526077097505669
+        },
+        "rnn_v4": {
+          "mae_s_per_lap": 0.6718374086628236,
+          "reported_mae_s_per_lap": 0.672,
+          "within_0_25_share": 0.2698412698412698,
+          "within_0_5_share": 0.4671201814058957,
+          "within_1_0_share": 0.780045351473923
+        }
+      },
+      "n_races": 22,
+      "n_races_with_evaluated_stops": 22,
+      "n_stops": 441,
+      "prediction_distributions": {
+        "actual": {
+          "mean_s_per_lap": -1.5162161753590329,
+          "sd_s_per_lap": 0.8265768833246842
+        },
+        "huber_ridge": {
+          "correlation_with_actual": 0.5315552545960114,
+          "mean_s_per_lap": -1.47637379991245,
+          "sd_s_per_lap": 0.4470247065284854
+        },
+        "lstm_v4": {
+          "correlation_with_actual": 0.20027812140613618,
+          "mean_s_per_lap": -0.9815822395001702,
+          "sd_s_per_lap": 0.17762938859330304
+        }
+      }
+    },
+    "2025": {
+      "label": "First test",
+      "models": {
+        "b1": {
+          "mae_s_per_lap": 0.6642413333333336,
+          "reported_mae_s_per_lap": 0.664,
+          "within_0_25_share": 0.21333333333333335,
+          "within_0_5_share": 0.45866666666666667,
+          "within_1_0_share": 0.776
+        },
+        "bl_e2": {
+          "mae_s_per_lap": 0.5685970210136977,
+          "reported_mae_s_per_lap": 0.569,
+          "within_0_25_share": 0.24,
+          "within_0_5_share": 0.5386666666666666,
+          "within_1_0_share": 0.8533333333333334
+        },
+        "bl_rnn": {
+          "mae_s_per_lap": 0.5682197555699804,
+          "reported_mae_s_per_lap": 0.568,
+          "within_0_25_share": 0.25333333333333335,
+          "within_0_5_share": 0.52,
+          "within_1_0_share": 0.8693333333333333
+        },
+        "e1_event_ridge": {
+          "mae_s_per_lap": 0.6193630624996292,
+          "reported_mae_s_per_lap": 0.619,
+          "within_0_25_share": 0.272,
+          "within_0_5_share": 0.5013333333333333,
+          "within_1_0_share": 0.8106666666666666
+        },
+        "e2_event_lstm": {
+          "mae_s_per_lap": 0.6404290533345669,
+          "reported_mae_s_per_lap": 0.64,
+          "within_0_25_share": 0.24,
+          "within_0_5_share": 0.456,
+          "within_1_0_share": 0.7946666666666666
+        },
+        "huber_ridge": {
+          "mae_s_per_lap": 0.5218275546617546,
+          "reported_mae_s_per_lap": 0.522,
+          "within_0_25_share": 0.2773333333333333,
+          "within_0_5_share": 0.5653333333333334,
+          "within_1_0_share": 0.8906666666666667
+        },
+        "lstm_v4": {
+          "mae_s_per_lap": 0.6483986979965425,
+          "reported_mae_s_per_lap": 0.648,
+          "within_0_25_share": 0.25333333333333335,
+          "within_0_5_share": 0.4693333333333333,
+          "within_1_0_share": 0.7813333333333333
+        },
+        "mlp": {
+          "mae_s_per_lap": 0.5275529439856188,
+          "reported_mae_s_per_lap": 0.528,
+          "within_0_25_share": 0.30666666666666664,
+          "within_0_5_share": 0.552,
+          "within_1_0_share": 0.8826666666666667
+        },
+        "rnn_v4": {
+          "mae_s_per_lap": 0.6442029819444659,
+          "reported_mae_s_per_lap": 0.644,
+          "within_0_25_share": 0.23733333333333334,
+          "within_0_5_share": 0.4826666666666667,
+          "within_1_0_share": 0.7893333333333333
+        }
+      },
+      "n_races": 21,
+      "n_races_with_evaluated_stops": 21,
+      "n_stops": 375,
+      "prediction_distributions": {
+        "actual": {
+          "mean_s_per_lap": -1.3770200000000004,
+          "sd_s_per_lap": 0.8342027927175614
+        },
+        "huber_ridge": {
+          "correlation_with_actual": 0.644761944108217,
+          "mean_s_per_lap": -1.4429386701087574,
+          "sd_s_per_lap": 0.4088104322075799
+        },
+        "lstm_v4": {
+          "correlation_with_actual": 0.1764045771634132,
+          "mean_s_per_lap": -1.2806295319303618,
+          "sd_s_per_lap": 0.22909765896977996
+        }
+      }
+    },
+    "2026": {
+      "label": "Final test",
+      "mae_better_than_b1_s_per_lap": 0.14864156347606788,
+      "models": {
+        "b1": {
+          "mae_s_per_lap": 0.6400912073490832,
+          "reported_mae_s_per_lap": 0.64,
+          "within_0_25_share": 0.2795275590551181,
+          "within_0_5_share": 0.5039370078740157,
+          "within_1_0_share": 0.7952755905511811
+        },
+        "bl_e2": {
+          "mae_s_per_lap": 0.5324093442754949,
+          "reported_mae_s_per_lap": 0.532,
+          "within_0_25_share": 0.31496062992125984,
+          "within_0_5_share": 0.5826771653543307,
+          "within_1_0_share": 0.8976377952755905
+        },
+        "bl_rnn": {
+          "mae_s_per_lap": 0.5290127048718809,
+          "reported_mae_s_per_lap": 0.529,
+          "within_0_25_share": 0.3346456692913386,
+          "within_0_5_share": 0.5866141732283464,
+          "within_1_0_share": 0.889763779527559
+        },
+        "e1_event_ridge": {
+          "mae_s_per_lap": 0.6127453131363627,
+          "reported_mae_s_per_lap": 0.613,
+          "within_0_25_share": 0.3110236220472441,
+          "within_0_5_share": 0.5,
+          "within_1_0_share": 0.8149606299212598
+        },
+        "e2_event_lstm": {
+          "mae_s_per_lap": 0.6348482459637852,
+          "reported_mae_s_per_lap": 0.635,
+          "within_0_25_share": 0.31496062992125984,
+          "within_0_5_share": 0.5275590551181102,
+          "within_1_0_share": 0.8031496062992126
+        },
+        "huber_ridge": {
+          "mae_s_per_lap": 0.4914496438730153,
+          "reported_mae_s_per_lap": 0.491,
+          "within_0_25_share": 0.3425196850393701,
+          "within_0_5_share": 0.6338582677165354,
+          "within_1_0_share": 0.905511811023622
+        },
+        "lstm_v4": {
+          "mae_s_per_lap": 0.6411486096621715,
+          "reported_mae_s_per_lap": 0.641,
+          "within_0_25_share": 0.2755905511811024,
+          "within_0_5_share": 0.5039370078740157,
+          "within_1_0_share": 0.7874015748031497
+        },
+        "mlp": {
+          "mae_s_per_lap": 0.4892672849050943,
+          "reported_mae_s_per_lap": 0.489,
+          "within_0_25_share": 0.38188976377952755,
+          "within_0_5_share": 0.6259842519685039,
+          "within_1_0_share": 0.9015748031496063
+        },
+        "rnn_v4": {
+          "mae_s_per_lap": 0.6304643793657206,
+          "reported_mae_s_per_lap": 0.63,
+          "within_0_25_share": 0.3031496062992126,
+          "within_0_5_share": 0.531496062992126,
+          "within_1_0_share": 0.7834645669291339
+        }
+      },
+      "n_races": 23,
+      "n_races_with_evaluated_stops": 22,
+      "n_stops": 254,
+      "prediction_distributions": {
+        "actual": {
+          "mean_s_per_lap": -1.5541030183727043,
+          "sd_s_per_lap": 0.8909618665671406
+        },
+        "huber_ridge": {
+          "correlation_with_actual": 0.5710831374309937,
+          "mean_s_per_lap": -1.5450491769421406,
+          "sd_s_per_lap": 0.5479088372767693
+        },
+        "lstm_v4": {
+          "correlation_with_actual": 0.1127210159662253,
+          "mean_s_per_lap": -1.3626711010043395,
+          "sd_s_per_lap": 0.20874744917276988
+        }
+      },
+      "races_without_evaluated_stops": [
+        "2026_las_vegas_grand_prix"
+      ],
+      "within_0_5_percent": 63
+    }
+  },
+  "sequence_model_evidence_2025": {
+    "actual_sd_s_per_lap": 0.834,
+    "huber_ridge": {
+      "actual_sd_s_per_lap": 0.834,
+      "pearson_r": 0.645,
+      "prediction_sd_s_per_lap": 0.409
+    },
+    "learning_curve": {
+      "e2_mae_75_to_100_s_per_lap": [
+        0.618,
+        0.624
+      ],
+      "huber_ridge_mae_75_to_100_s_per_lap": [
+        0.527,
+        0.518
+      ],
+      "mlp_mae_75_to_100_s_per_lap": [
+        0.535,
+        0.519
+      ],
+      "rnn_v4_mae_25_percent_s_per_lap": 1.267,
+      "rnn_v4_mae_75_to_100_s_per_lap": [
+        0.615,
+        0.619
+      ]
+    },
+    "sequence_models_2025": {
+      "E2 event LSTM": {
+        "actual_sd_s_per_lap": 0.834,
+        "pearson_r": 0.326,
+        "prediction_sd_s_per_lap": 0.103
+      },
+      "LSTM V4 rollout": {
+        "actual_sd_s_per_lap": 0.834,
+        "pearson_r": 0.176,
+        "prediction_sd_s_per_lap": 0.229
+      },
+      "RNN V4 rollout": {
+        "actual_sd_s_per_lap": 0.834,
+        "pearson_r": 0.197,
+        "prediction_sd_s_per_lap": 0.194
+      }
+    }
+  }
+}

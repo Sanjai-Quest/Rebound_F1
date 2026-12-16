@@ -1,0 +1,54 @@
+{
+  "2025": [
+    {
+      "event_id": "2025_hungarian_grand_prix_ALB_pit_38_39",
+      "key": "spot_on",
+      "label": "Spot on",
+      "season": "2025"
+    },
+    {
+      "event_id": "2025_monaco_grand_prix_HAM_pit_56_57",
+      "key": "big_miss",
+      "label": "Big miss",
+      "season": "2025"
+    },
+    {
+      "event_id": "2025_monaco_grand_prix_BEA_pit_17_18",
+      "key": "lstm_disagreement",
+      "label": "Where the LSTM fails",
+      "season": "2025"
+    },
+    {
+      "event_id": "2025_spanish_grand_prix_OCO_pit_43_44",
+      "key": "typical",
+      "label": "A typical stop",
+      "season": "2025"
+    }
+  ],
+  "2026": [
+    {
+      "event_id": "2026_hungarian_grand_prix_ALO_pit_34_35",
+      "key": "spot_on",
+      "label": "Spot on",
+      "season": "2026"
+    },
+    {
+      "event_id": "2026_australian_grand_prix_SAI_pit_45_46",
+      "key": "big_miss",
+      "label": "Big miss",
+      "season": "2026"
+    },
+    {
+      "event_id": "2026_belgian_grand_prix_ALO_pit_31_32",
+      "key": "lstm_disagreement",
+      "label": "Where the LSTM fails",
+      "season": "2026"
+    },
+    {
+      "event_id": "2026_sao_paulo_grand_prix_VER_pit_45_46",
+      "key": "typical",
+      "label": "A typical stop",
+      "season": "2026"
+    }
+  ]
+}

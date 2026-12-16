@@ -4,6 +4,14 @@ REBOUND studies whether a driver's pace improves or worsens after a tyre replace
 
 Huber ridge beat the training-median baseline B1 on both unseen test seasons: 2025 (0.522 vs 0.664 s/lap, race-level bootstrap 95% CI for the MAE difference −0.193 to −0.094) and 2026 (0.491 vs 0.640 s/lap, CI −0.216 to −0.092). The 2026 test was the first under new car and tyre rules; model-v2 was trained on 2023–2025.
 
+## Live demo
+
+**App:** [TBD after deploy](#live-demo)
+
+| Desktop | Phone |
+| --- | --- |
+| ![REBOUND Pit Wall on desktop](app/screenshots/pit_wall_desktop.png) | ![REBOUND Pit Wall on a phone](app/screenshots/pit_wall_phone.png) |
+
 ## 2025 and 2026 results
 
 | Model | 2025 exp2 MAE (s/lap) | 2026 model-v2 MAE (s/lap) |
