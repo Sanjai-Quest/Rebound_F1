@@ -1,2 +1,3 @@
+results/phase13_predictions_setupB.csv -text
 results/phase16_predictions_* -text
 results/phase18_predictions_* -text
