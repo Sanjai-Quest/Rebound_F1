@@ -6,7 +6,7 @@ Huber ridge beat the training-median baseline B1 on both unseen test seasons: 20
 
 ## Live demo
 
-**App:** [TBD after deploy](#live-demo)
+**App:** [reboundf1.streamlit.app](https://reboundf1.streamlit.app/)
 
 | Desktop | Phone |
 | --- | --- |
